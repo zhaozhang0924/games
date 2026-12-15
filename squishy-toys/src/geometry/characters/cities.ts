@@ -1,8 +1,12 @@
 import { getToySpecByModelId } from '../../config/toys';
 import { createCurvedTube, TAU } from '../primitives';
+import { buildExtraCityCharacter } from './citiesExtra';
 import type { PartBuilderContext } from './helpers';
 
 export function buildCityCharacter(modelId: number, ctx: PartBuilderContext): boolean {
+  if (modelId >= 116 && modelId <= 136) {
+    return buildExtraCityCharacter(modelId, ctx);
+  }
   if (modelId < 100 || modelId > 115) return false;
 
   const spec = getToySpecByModelId(modelId);

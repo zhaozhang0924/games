@@ -80,8 +80,11 @@ let currentToy: ToyInstance;
 let modals: ModalController;
 
 const instanceCache = new Map<number, ToyInstance>();
+const buttonCache = new Map<number, HTMLButtonElement>();
 let activePlaza: ToyCategory = readStorage('plaza', 'city') === 'universal' ? 'universal' : 'city';
-let plazaToys: ToyInstance[] = [];
+let plazaSpecs: readonly ToySpec[] = [];
+let thumbQueue: ToySpec[] = [];
+let thumbRafId = 0;
 
 let yaw = 0;
 let targetYaw = 0;
@@ -152,6 +155,38 @@ function syncAuthUi(): void {
   }
 }
 
+function getOrCreateToyButton(spec: ToySpec): HTMLButtonElement {
+  const cached = buttonCache.get(spec.modelId);
+  if (cached) return cached;
+
+  const button = document.createElement('button');
+  button.className = 'toy';
+  button.title = spec.province ? `${spec.name}（${spec.province}）` : spec.name;
+  button.setAttribute('aria-label', spec.name);
+  button.innerHTML = `${spec.city ? `<span class="city-pill">${spec.city}</span>` : ''}<canvas aria-hidden="true"></canvas><span class="toy-check"><svg class="icon"><use href="#check"/></svg></span>`;
+  button.addEventListener('click', () => {
+    const idx = plazaSpecs.findIndex((s) => s.modelId === spec.modelId);
+    if (idx >= 0) selectToy(idx);
+  });
+
+  // Draw a lightweight pastel preview dot until the 3D WebGL thumbnail is rendered
+  const canvas = button.querySelector('canvas')!;
+  canvas.width = canvas.height = 168;
+  const ctx2d = canvas.getContext('2d');
+  if (ctx2d) {
+    ctx2d.fillStyle = spec.body;
+    ctx2d.beginPath();
+    ctx2d.arc(84, 88, 52, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.lineWidth = 8;
+    ctx2d.strokeStyle = spec.accent;
+    ctx2d.stroke();
+  }
+
+  buttonCache.set(spec.modelId, button);
+  return button;
+}
+
 function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
   const cached = instanceCache.get(spec.modelId);
   if (cached) return cached;
@@ -164,20 +199,34 @@ function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
     scene.add(new THREE.Mesh(part.geometry, make(part.color, part.paint)));
   }
 
-  const button = document.createElement('button');
-  button.className = 'toy';
-  button.title = spec.name;
-  button.setAttribute('aria-label', spec.name);
-  button.innerHTML = `${spec.city ? `<span class="city-pill">${spec.city}</span>` : ''}<canvas aria-hidden="true"></canvas><span class="toy-check"><svg class="icon"><use href="#check"/></svg></span>`;
-  button.addEventListener('click', () => {
-    const idx = plazaToys.findIndex((t) => t.spec.modelId === spec.modelId);
-    if (idx >= 0) selectToy(idx);
-  });
-
+  const button = getOrCreateToyButton(spec);
   const instance: ToyInstance = { spec, id: spec.modelId, parts, params, scene, button };
   stage.renderThumbnail(button.querySelector('canvas')!, instance);
+  // Restore main stage camera & viewport immediately after offscreen thumbnail render
+  if (currentToy) {
+    stage.resize(currentToy, stageEl.getBoundingClientRect());
+  }
   instanceCache.set(spec.modelId, instance);
   return instance;
+}
+
+function pumpThumbQueue(): void {
+  thumbRafId = 0;
+  let rendered = 0;
+  while (thumbQueue.length > 0 && rendered < 2) {
+    const spec = thumbQueue.shift()!;
+    if (!instanceCache.has(spec.modelId)) {
+      getOrCreateToyInstance(spec);
+      rendered++;
+    }
+  }
+  if (rendered > 0 && currentToy) {
+    stage.resize(currentToy, stageEl.getBoundingClientRect());
+    requestRender();
+  }
+  if (thumbQueue.length > 0) {
+    thumbRafId = requestAnimationFrame(pumpThumbQueue);
+  }
 }
 
 function switchPlaza(category: ToyCategory, targetModelId?: number, animate = true): void {
@@ -190,24 +239,29 @@ function switchPlaza(category: ToyCategory, targetModelId?: number, animate = tr
     btn.setAttribute('aria-selected', String(isActive));
   });
 
-  const specs = category === 'city' ? CITY_TOY_SPECS : UNIVERSAL_TOY_SPECS;
-  plazaToys = specs.map((spec) => getOrCreateToyInstance(spec));
+  plazaSpecs = category === 'city' ? CITY_TOY_SPECS : UNIVERSAL_TOY_SPECS;
 
   trayEl.innerHTML = '';
-  for (const toy of plazaToys) {
-    trayEl.append(toy.button);
+  for (const spec of plazaSpecs) {
+    trayEl.append(getOrCreateToyButton(spec));
   }
 
   let pickIdx = 0;
   if (targetModelId !== undefined) {
-    const found = plazaToys.findIndex((t) => t.spec.modelId === targetModelId);
+    const found = plazaSpecs.findIndex((s) => s.modelId === targetModelId);
     if (found >= 0) pickIdx = found;
   } else {
-    const saved = readIntStorage(`toy.${category}`, 0, plazaToys.length - 1);
-    pickIdx = saved;
+    pickIdx = readIntStorage(`toy.${category}`, 0, plazaSpecs.length - 1);
   }
 
   selectToy(pickIdx, animate);
+
+  // Incrementally render remaining thumbnails in background frames (0ms startup freeze!)
+  if (thumbRafId) cancelAnimationFrame(thumbRafId);
+  thumbQueue = plazaSpecs.filter((s) => !instanceCache.has(s.modelId));
+  if (thumbQueue.length > 0) {
+    thumbRafId = requestAnimationFrame(pumpThumbQueue);
+  }
   requestAnimationFrame(syncTrayArrows);
 }
 
@@ -217,7 +271,7 @@ function selectToyByModelId(modelId: number): void {
   if (spec.category !== activePlaza) {
     switchPlaza(spec.category, modelId, true);
   } else {
-    const idx = plazaToys.findIndex((t) => t.spec.modelId === modelId);
+    const idx = plazaSpecs.findIndex((s) => s.modelId === modelId);
     if (idx >= 0) selectToy(idx, true);
   }
 }
@@ -229,13 +283,18 @@ function selectToy(index: number, animate = true): void {
     if (animate) sound.tap();
   }
 
-  currentToy = plazaToys[index];
+  currentToy = getOrCreateToyInstance(plazaSpecs[index]);
   if (!currentToy.rig) {
     currentToy.rig = new SquishyRig(currentToy.parts);
   }
   currentToy.rig.mode = modeIndex;
 
-  plazaToys.forEach((toy) => toy.button.setAttribute('aria-pressed', String(toy === currentToy)));
+  plazaSpecs.forEach((spec) => {
+    getOrCreateToyButton(spec).setAttribute(
+      'aria-pressed',
+      String(spec.modelId === currentToy.spec.modelId),
+    );
+  });
   currentToy.button.scrollIntoView({
     behavior: animate && !reducedMotion.matches ? 'smooth' : 'auto',
     inline: 'center',
@@ -714,12 +773,12 @@ function bindEvents(): void {
     if (e.code === 'KeyM' && !e.repeat) soundBtn.click();
     if (e.key >= '1' && e.key <= '9' && e.key.length === 1 && !e.repeat) {
       const idx = Number(e.key) - 1;
-      if (idx < plazaToys.length) selectToy(idx);
+      if (idx < plazaSpecs.length) selectToy(idx);
     }
     if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && !e.repeat) {
-      const curIdx = plazaToys.indexOf(currentToy);
+      const curIdx = plazaSpecs.findIndex((s) => s.modelId === currentToy.spec.modelId);
       const delta = e.code === 'BracketRight' ? 1 : -1;
-      selectToy((curIdx + delta + plazaToys.length) % plazaToys.length);
+      selectToy((curIdx + delta + plazaSpecs.length) % plazaSpecs.length);
     }
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       e.preventDefault();

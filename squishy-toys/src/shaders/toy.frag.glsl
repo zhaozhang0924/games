@@ -259,6 +259,33 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
     float faceOv = mask(oval(vec2(p.x, p.y - 1.54), vec2(.82, .62))) * smoothstep(.12, .28, p.z);
     c = mix(c, vec3(1., .96, .88), faceOv);
   }
+  if (paint == 1 && modelId == 121 && p.z > .15) {
+    // Shenyang Northeast Tiger: classic forehead "王" stripes!
+    vec2 tp = vec2(p.x, p.y - 2.02);
+    float s1 = roundLine(tp, vec2(-.20, .14), vec2(.20, .14), .028);
+    float s2 = roundLine(tp, vec2(-.16, .0), vec2(.16, .0), .028);
+    float s3 = roundLine(tp, vec2(-.22, -.14), vec2(.22, -.14), .028);
+    float sv = roundLine(tp, vec2(0., -.14), vec2(0., .14), .028);
+    c = mix(c, vec3(.23, .15, .13), sat(s1 + s2 + s3 + sv) * .9);
+  }
+  if (paint == 1 && modelId == 122 && p.z > .12) {
+    // Changchun Sika Fawn: cute cream forehead spots
+    float sp = disc(vec2(x - .22, p.y - 2.06), .075);
+    sp += disc(vec2(x - .48, p.y - 1.94), .055);
+    c = mix(c, vec3(1., .96, .88), sat(sp) * .85);
+  }
+  if (paint == 1 && modelId == 126 && p.z > .0) {
+    // Jinan Koi: lucky cream-white calico patch
+    float koiP = mask(oval(vec2(p.x - .46, p.y - 1.76), vec2(.44, .34)));
+    c = mix(c, vec3(1., .99, .96), koiP * .88);
+  }
+  if (paint == 21) {
+    // Kunming Yunnan Mushroom cap: iconic white polka dots!
+    float lat = asin(clamp(u.y, -1., 1.)) * 2.4;
+    float lon = atan(u.x, u.z) * 1.9 + .5 * mod(floor(lat), 2.);
+    vec2 q = fract(vec2(lon, lat)) - .5;
+    c = mix(c, vec3(1., .98, .94), disc(q, .22) * smoothstep(-.15, .15, u.y));
+  }
   return c;
 }
 
@@ -289,8 +316,8 @@ vec3 face(vec3 c, vec3 p) {
   // Eyes rendering
   vec2 cur = vec2(cp.x, cp.y / max(.13, eyeH));
   float d = length(cur / vec2(eyeRad, 1.));
-  if (modelId == 11 || modelId == 101 || modelId == 103 || modelId == 108) {
-    // White-sclera cartoon eyes (Totoro, Chengdu Panda over black patches, Lanzhou goofy Green Horse, Changsha Stinky Tofu)
+  if (modelId == 11 || modelId == 101 || modelId == 103 || modelId == 108 || modelId == 134) {
+    // White-sclera cartoon eyes (Totoro, Chengdu Panda, Lanzhou Green Horse, Changsha Tofu, Lhasa Yak)
     float sclera = mask(d - 1.15) * lid;
     c = mix(c, vec3(.32, .34, .37), mask(d - 1.24) * lid * .7);
     c = mix(c, vec3(.99, .99, .97), sclera);
@@ -299,6 +326,13 @@ vec3 face(vec3 c, vec3 p) {
     float glint = disc(cur - pOff - vec2(-.14, .18), .16);
     vec3 eyeCol = mix(vec3(.12, .11, .12), vec3(1.), glint);
     c = mix(c, eyeCol, pupil * lid);
+  } else if (modelId == 131) {
+    // Xining Deadpan Tibetan Fox: iconic flat-top half-lidded eyes!
+    float halfCut = mask(cur.y - .18);
+    float sclera = mask(d - 1.08) * halfCut * lid;
+    c = mix(c, vec3(.99, .98, .95), sclera);
+    c = mix(c, vec3(.14, .12, .12), disc(cur - look * .16 - vec2(0., -.08), .36) * halfCut * lid);
+    c = mix(c, ink, roundLine(cur, vec2(-1.1, .20), vec2(1.1, .20), .12) * lid);
   } else if (modelId == 16 || modelId == 18) {
     // Hello Kitty & Snoopy classic glossy solid black oval eyes
     vec3 kittyEye = vec3(.10, .09, .10);
@@ -498,16 +532,19 @@ vec3 face(vec3 c, vec3 p) {
     vec2 browP = vec2(ep.x, ep.y - (1.68 - .24 * ep.x * ep.x));
     float brow = mask(abs(browP.y) - .11) * mask(abs(ep.x) - .68);
     c = mix(c, vec3(.12, .11, .13), brow * .92);
-  } else if (modelId >= 100 && modelId <= 115) {
+  } else if (modelId >= 100 && modelId <= 136) {
     // City mascots: beak birds (100,104,105,110,114) have 3D beaks; others get joyful cute smiles!
     if (modelId != 100 && modelId != 104 && modelId != 105 && modelId != 110 && modelId != 114) {
-      vec3 lineInk = modelId == 108 ? vec3(1., .96, .92) : ink;
+      vec3 lineInk = (modelId == 108 || modelId == 134) ? vec3(1., .96, .92) : ink;
       if (modelId == 103) {
         // Lanzhou goofy Green Horse big toothy grin!
         vec2 gm = m - vec2(0., -.14);
         float grinD = oval(gm, vec2(.24, .09 + .04 * joy));
         c = mix(c, vec3(1., .99, .96), mask(grinD) * mask(-gm.y - .01));
         c = mix(c, ink, mask(abs(grinD) - .018) * mask(-gm.y - .01));
+      } else if (modelId == 131) {
+        // Xining Deadpan Tibetan Fox straight smirk
+        c = mix(c, ink, roundLine(m, vec2(0., -.14), vec2(.16, -.13), .017));
       } else {
         float w = .09;
         float curve = length(vec2(m.x - w, m.y + .05));

@@ -61,14 +61,14 @@ export function createCityBadgeTexture(
   ctx.stroke();
   ctx.restore();
 
-  // Bold rounded Chinese city name
-  const fontSize = cityName.length >= 3 ? 104 : 132;
+  // Bold rounded Chinese city name (scales cleanly for 2, 3, or 4 character cities)
+  const fontSize = cityName.length >= 4 ? 78 : cityName.length === 3 ? 98 : 132;
   ctx.font = `900 ${fontSize}px ui-rounded, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   // Soft white outline for high legibility
-  ctx.lineWidth = 14;
+  ctx.lineWidth = cityName.length >= 4 ? 10 : 14;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#ffffff';
   ctx.strokeText(cityName, canvas.width / 2, canvas.height / 2 + 4);
@@ -76,13 +76,15 @@ export function createCityBadgeTexture(
   ctx.fillStyle = textColor;
   ctx.fillText(cityName, canvas.width / 2, canvas.height / 2 + 4);
 
-  // Tiny decorative sparkles flanking the city name
-  ctx.fillStyle = textColor;
-  ctx.globalAlpha = 0.5;
-  ctx.beginPath();
-  ctx.arc(padX + 46, canvas.height / 2, 7, 0, Math.PI * 2);
-  ctx.arc(canvas.width - padX - 46, canvas.height / 2, 7, 0, Math.PI * 2);
-  ctx.fill();
+  // Tiny decorative sparkles flanking the city name (only for 2-3 char cities so 4-char stays spacious)
+  if (cityName.length <= 3) {
+    ctx.fillStyle = textColor;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(padX + 42, canvas.height / 2, 6, 0, Math.PI * 2);
+    ctx.arc(canvas.width - padX - 42, canvas.height / 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.NoColorSpace; // Shader operates directly in sRGB!

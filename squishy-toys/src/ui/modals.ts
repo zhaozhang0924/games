@@ -127,7 +127,8 @@ export class ModalController {
     }
 
     const cityOptions = CITY_TOY_SPECS.map(
-      (s) => `<option value="${s.city}">${s.city}（${s.name.split('·')[1]}）</option>`,
+      (s) =>
+        `<option value="${s.city}">${s.city}${s.province ? ` · ${s.province}` : ''}（${s.name.split('·')[1]}）</option>`,
     ).join('');
 
     const body = this.renderShell(
@@ -262,7 +263,7 @@ export class ModalController {
 
     const cityOptions = CITY_TOY_SPECS.map(
       (s) =>
-        `<option value="${s.city}" ${s.city === user.homeCity ? 'selected' : ''}>${s.city}</option>`,
+        `<option value="${s.city}" ${s.city === user.homeCity ? 'selected' : ''}>${s.city}${s.province ? ` · ${s.province}` : ''}</option>`,
     ).join('');
 
     const body = this.renderShell(
