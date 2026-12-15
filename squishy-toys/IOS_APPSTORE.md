@@ -10,7 +10,7 @@
 
 ## 2. 上线 App Store 前的 4 个配置步骤
 1. **Apple Developer 后台（developer.apple.com）**
-   - 注册 App ID：`cn.zhaozhang0924.squishytoys`
+   - 注册 App ID：`chaoyuanai.com`
    - 勾选开启 **Sign in with Apple** 能力
    - 创建 **Apple Distribution** 证书（导出 `.p12`）与 **App Store Connect** 描述文件（`.mobileprovision`）
 2. **替换为你的 AdMob 正式 iOS 广告 ID**（当前默认为 Google 官方测试 ID）

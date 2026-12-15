@@ -27,7 +27,7 @@ const APPLE_PROFILE_CACHE_PREFIX = 'auth.apple.name.';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || '';
 const APPLE_CLIENT_ID =
   (import.meta.env.VITE_APPLE_CLIENT_ID as string | undefined)?.trim() ||
-  'cn.zhaozhang0924.squishytoys';
+  'chaoyuanai.com';
 const APPLE_REDIRECT_URI =
   (import.meta.env.VITE_APPLE_REDIRECT_URI as string | undefined)?.trim() ||
   'https://zhaozhang0924.github.io/games/squishy-toys/';
