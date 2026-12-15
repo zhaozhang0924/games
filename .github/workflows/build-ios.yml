@@ -67,11 +67,89 @@ jobs:
 
           if [ -n "$APPLE_TEAM_ID" ] && [ -n "$APP_STORE_CONNECT_API_KEY_ID" ] && [ -n "$APP_STORE_CONNECT_ISSUER_ID" ] && [ -n "$APP_STORE_CONNECT_API_KEY_P8" ]; then
             echo "=== Mode 1: App Store Connect API Key (Automatic Cloud Signing + Auto Upload) ==="
+            APPLE_TEAM_ID=$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')
+            APP_STORE_CONNECT_API_KEY_ID=$(printf '%s' "$APP_STORE_CONNECT_API_KEY_ID" | tr -d '[:space:]')
+            APP_STORE_CONNECT_ISSUER_ID=$(printf '%s' "$APP_STORE_CONNECT_ISSUER_ID" | tr -d '[:space:]')
+
             KEY_DIR="$RUNNER_TEMP/asc_keys"
             mkdir -p "$KEY_DIR"
             KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
-            printf '%s\n' "$APP_STORE_CONNECT_API_KEY_P8" > "$KEY_PATH"
+
+            # Normalize .p8 (handle CRLF, literal \n, or base64-encoded PEM)
+            RAW_P8=$(printf '%s' "$APP_STORE_CONNECT_API_KEY_P8" | tr -d '\r')
+            if printf '%s' "$RAW_P8" | grep -q 'BEGIN PRIVATE KEY'; then
+              printf '%b\n' "$RAW_P8" > "$KEY_PATH"
+            else
+              DECODED_P8=$(printf '%s' "$RAW_P8" | tr -d '[:space:]' | base64 --decode 2>/dev/null || true)
+              if printf '%s' "$DECODED_P8" | grep -q 'BEGIN PRIVATE KEY'; then
+                printf '%s\n' "$DECODED_P8" > "$KEY_PATH"
+              else
+                printf '%s\n' "$RAW_P8" > "$KEY_PATH"
+              fi
+            fi
             chmod 600 "$KEY_PATH"
+
+            # Safe pre-flight diagnostics (never prints secret values)
+            echo "--- Pre-flight Apple Credential Check ---"
+            echo "APPLE_TEAM_ID length: ${#APPLE_TEAM_ID} (expected: 10)"
+            echo "APP_STORE_CONNECT_API_KEY_ID length: ${#APP_STORE_CONNECT_API_KEY_ID} (expected: 10)"
+            echo "APP_STORE_CONNECT_ISSUER_ID length: ${#APP_STORE_CONNECT_ISSUER_ID} (expected: 36 UUID)"
+            if printf '%s' "$APP_STORE_CONNECT_ISSUER_ID" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+              echo "ISSUER_ID UUID format: VALID"
+            else
+              echo "ISSUER_ID UUID format: INVALID (check if KEY_ID and ISSUER_ID were swapped or mistyped)"
+            fi
+            if openssl pkey -in "$KEY_PATH" -noout 2>/dev/null; then
+              echo "P8 private key format: VALID"
+            else
+              echo "P8 private key format: INVALID (paste full -----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY----- text from AuthKey_*.p8)"
+              exit 1
+            fi
+
+            KEY_PATH="$KEY_PATH" KEY_ID="$APP_STORE_CONNECT_API_KEY_ID" ISSUER_ID="$APP_STORE_CONNECT_ISSUER_ID" python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request, urllib.error
+
+          def b64u(b: bytes) -> str:
+              return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+          key_path = os.environ["KEY_PATH"]
+          key_id = os.environ["KEY_ID"]
+          issuer_id = os.environ["ISSUER_ID"]
+          now = int(time.time())
+          header = b64u(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}, separators=(",", ":")).encode())
+          payload = b64u(json.dumps({"iss": issuer_id, "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+          signing_input = f"{header}.{payload}".encode()
+          der = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", key_path], input=signing_input)
+          idx = 2 if der[1] < 0x80 else 2 + (der[1] & 0x7f)
+          r_len = der[idx + 1]
+          r = der[idx + 2 : idx + 2 + r_len].lstrip(b"\x00").rjust(32, b"\x00")
+          idx = idx + 2 + r_len
+          s_len = der[idx + 1]
+          s = der[idx + 2 : idx + 2 + s_len].lstrip(b"\x00").rjust(32, b"\x00")
+          jwt = f"{header}.{payload}.{b64u(r + s)}"
+
+          for label, url in [
+              ("Apps API", "https://api.appstoreconnect.apple.com/v1/apps?limit=10"),
+              ("Certificates API", "https://api.appstoreconnect.apple.com/v1/certificates?limit=5"),
+          ]:
+              req = urllib.request.Request(url, headers={"Authorization": f"Bearer {jwt}"})
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      data = json.loads(resp.read().decode())
+                      if label == "Apps API":
+                          bundles = [a.get("attributes", {}).get("bundleId") for a in data.get("data", [])]
+                          print(f"{label}: HTTP {resp.status} OK | Registered bundleIds: {bundles}")
+                      else:
+                          print(f"{label}: HTTP {resp.status} OK | Certificates count: {len(data.get('data', []))}")
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  try:
+                      errs = json.loads(body).get("errors", [])
+                      summary = [(er.get("code"), er.get("title"), er.get("detail")) for er in errs]
+                  except Exception:
+                      summary = body[:300]
+                  print(f"{label}: HTTP {e.code} FAILED | {summary}")
+          PY
 
             xcodebuild \
               -workspace App.xcworkspace \
