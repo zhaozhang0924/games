@@ -213,6 +213,24 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
       c = mix(c, bellyCol, bellyMask * .86);
     }
   }
+  if (paint == 18 && p.z > .25) {
+    // Snoopy wide happy curved Peanuts smile on muzzle + rosy cheek glow on squish
+    vec2 sp = vec2(abs(p.x), p.y - 1.66);
+    float curveY = .32 * sp.x * sp.x;
+    float smileArc = mask(abs(sp.y - curveY) - .02) * mask(sp.x - .48);
+    float dimple = disc(sp - vec2(.48, .32 * .48 * .48), .024);
+    float openH = .08 * joy;
+    float openM = ellipse(vec2(p.x, p.y - 1.62), vec2(.24, max(.001, openH))) * step(.05, joy) * mask(sp.y - curveY);
+    c = mix(c, vec3(.95, .44, .52), openM * joy * .92);
+    c = mix(c, vec3(.12, .11, .13), sat(smileArc + dimple));
+    float cheek = length(vec2(abs(p.x) - .46, p.y - 1.82) / vec2(.14, .09));
+    c = mix(c, vec3(1., .56, .64), (.22 + .45 * smile) * exp(-.9 * cheek * cheek));
+  }
+  if (paint == 19 && p.z < -.22) {
+    // Snoopy iconic black oval spot on back
+    float spot = mask(oval(vec2(p.x, p.y - .82), vec2(.40, .34))) * smoothstep(.22, .45, -p.z);
+    c = mix(c, vec3(.11, .11, .13), spot);
+  }
   return c;
 }
 
@@ -222,16 +240,16 @@ vec3 face(vec3 c, vec3 p) {
   float closed = max(blink, smoothstep(.16, .59, smile));
   vec2 ep = (q - eye.xy) / eye.z;
   float eyeH = (1. - closed) * 1.095;
-  float eyeRad = modelId == 16 ? .72 : .91;
+  float eyeRad = (modelId == 16 || modelId == 18) ? .72 : .91;
   vec2 cp = vec2(ep.x * k, ep.y) - look * .12;
   float lid = 1. - smoothstep(.58, .91, closed);
 
-  // Cheek blush (customized for Pikachu red cheeks, omitted for Totoro & Hello Kitty)
+  // Cheek blush (customized for Pikachu red cheeks, omitted for Totoro, Hello Kitty & Snoopy forehead)
   vec2 b = vec2(q.x - eye.x - .174, q.y - eye.y + .177);
   if (modelId == 8) {
     vec2 pb = vec2(q.x - eye.x - .26, q.y - eye.y + .22);
     c = mix(c, vec3(1., .22, .19), disc(pb, .175) * .96);
-  } else if (modelId != 11 && modelId != 16) {
+  } else if (modelId != 11 && modelId != 16 && modelId != 18) {
     float blushScale = modelId == 10 ? (.22 + .45 * smile) : (.73 + .19 * smile);
     float cheek = length(b / vec2(.191, .099));
     c = mix(c, vec3(1., .438, .53), blushScale * exp(-.69 * cheek * cheek));
@@ -252,8 +270,8 @@ vec3 face(vec3 c, vec3 p) {
     float glint = disc(cur - vec2(-.14, .18), .14);
     vec3 eyeCol = mix(vec3(.12, .11, .12), vec3(1.), glint);
     c = mix(c, eyeCol, pupil * lid);
-  } else if (modelId == 16) {
-    // Hello Kitty classic glossy solid black oval eyes
+  } else if (modelId == 16 || modelId == 18) {
+    // Hello Kitty & Snoopy classic glossy solid black oval eyes
     vec3 kittyEye = vec3(.10, .09, .10);
     kittyEye = mix(kittyEye, vec3(1.), disc(cur - vec2(-.18, .32), .16) * .65);
     c = mix(c, kittyEye, mask(d - 1.) * lid);
@@ -446,6 +464,11 @@ vec3 face(vec3 c, vec3 p) {
     wh += roundLine(wq, vec2(-.14, .0), vec2(.26, -.01), .019);
     wh += roundLine(wq, vec2(-.13, -.11), vec2(.23, -.17), .019);
     c = mix(c, vec3(.14, .12, .13), sat(wh));
+  } else if (modelId == 18) {
+    // Snoopy classic little curved Peanuts eyebrows above eyes (mouth is painted on muzzle!)
+    vec2 browP = vec2(ep.x, ep.y - (1.68 - .24 * ep.x * ep.x));
+    float brow = mask(abs(browP.y) - .11) * mask(abs(ep.x) - .68);
+    c = mix(c, vec3(.12, .11, .13), brow * .92);
   }
 
   return c;

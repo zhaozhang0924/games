@@ -4,6 +4,87 @@ import type { PartBuilderContext } from './helpers';
 export function buildMascotCharacter(modelId: number, ctx: PartBuilderContext): boolean {
   const { body, accent, pushPart, addEllipsoid, addBody, mirror } = ctx;
 
+  if (modelId === 18) {
+    // 史努比 (Snoopy)
+    // Seated chubby white beagle torso (paint = 19 adds iconic black back spot)
+    addEllipsoid([0, 0.72, -0.06], [0.78, 0.74, 0.74], body, 19, {
+      power: 0.91,
+      taper: 0.14,
+      segments: 112,
+      bands: 68,
+      ao: 0.24,
+    });
+    // Signature bright red dog collar
+    addEllipsoid([0, 1.38, 0.02], [0.43, 0.12, 0.41], accent, 0, {
+      power: 0.9,
+      segments: 52,
+      bands: 22,
+      ao: 0.14,
+    });
+    mirror((side) => {
+      // Cute resting arms
+      addEllipsoid([side * 0.72, 0.86, 0.36], [0.24, 0.4, 0.26], body, 0, {
+        rot: [-0.42, side * 0.18, side * 0.38],
+        power: 0.93,
+        segments: 38,
+        bands: 26,
+        ao: 0.14,
+      });
+      // Big signature rounded Snoopy feet with paw lines (paint = 3)
+      addEllipsoid([side * 0.56, 0.24, 0.78], [0.34, 0.24, 0.48], body, 3, {
+        rot: [0.06, side * 0.18, 0],
+        power: 0.91,
+        segments: 44,
+        bands: 28,
+        ao: 0.18,
+      });
+    });
+    // Cute upturned white beagle tail
+    addEllipsoid([0, 0.46, -0.84], [0.16, 0.36, 0.18], body, 0, {
+      rot: [-0.62, 0, 0],
+      taper: 0.32,
+      power: 0.92,
+      segments: 32,
+      bands: 22,
+      ao: 0.12,
+    });
+    // Rounded white beagle cranium (paint = 1 renders classic Peanuts oval eyes & brows)
+    addEllipsoid([0, 2.18, -0.02], [0.84, 0.74, 0.84], body, 1, {
+      power: 0.92,
+      top: 0.96,
+      segments: 148,
+      bands: 88,
+      ao: 0.22,
+    });
+    // Prominent rounded forward beagle muzzle (paint = 18 renders wide Peanuts smile)
+    addEllipsoid([0, 1.8, 0.62], [0.62, 0.4, 0.6], body, 18, {
+      power: 0.91,
+      rot: [0.06, 0, 0],
+      segments: 108,
+      bands: 64,
+      ao: 0.18,
+    });
+    // Big glossy jet-black button nose on tip of muzzle
+    addEllipsoid([0, 1.94, 1.2], [0.22, 0.17, 0.17], '#1b1b20', 0, {
+      power: 0.9,
+      segments: 40,
+      bands: 28,
+      ao: 0.1,
+    });
+    // Signature long floppy jet-black teardrop ears
+    mirror((side) => {
+      addEllipsoid([side * 0.88, 1.76, -0.06], [0.24, 0.68, 0.36], '#1b1b20', 0, {
+        taper: -0.24,
+        rot: [0.06, side * 0.12, side * 0.22],
+        power: 0.91,
+        segments: 52,
+        bands: 38,
+        ao: 0.16,
+      });
+    });
+    return true;
+  }
+
   if (modelId === 17) {
     // 爆笑虫子 LARVA (Red & Yellow iconic duo!)
     // --- Red (小红, left) ---

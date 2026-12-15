@@ -10,6 +10,15 @@ export interface ToySpec {
 
 export const TOY_SPECS: readonly ToySpec[] = [
   {
+    modelId: 18,
+    name: '史努比',
+    body: '#ffffff',
+    accent: '#e63238',
+    eye: [0.27, 2.34, 0.088],
+    size: [3.35, 3.15],
+    pitch: 392,
+  },
+  {
     modelId: 17,
     name: '爆笑虫子',
     body: '#eb2e28',
