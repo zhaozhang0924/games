@@ -269,16 +269,58 @@ footer {
   right: 0;
 }
 
+.tray-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 270px);
+  pointer-events: auto;
+}
+
+.nav-arrow {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #ef7093;
+  transition:
+    opacity 0.16s,
+    transform 0.18s cubic-bezier(0.2, 1.8, 0.35, 1),
+    filter 0.14s;
+}
+
+.nav-arrow .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-arrow.prev .icon {
+  transform: rotate(-90deg);
+}
+
+.nav-arrow.next .icon {
+  transform: rotate(90deg);
+}
+
+.nav-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+}
+
 #tray {
+  flex: 1;
+  min-width: 0;
   gap: clamp(13px, 1.3vw, 24px);
   pointer-events: auto;
   justify-content: flex-start;
-  max-width: calc(100% - 280px);
   overflow-x: auto;
   overflow-y: visible;
-  padding: 12px 12px 14px;
+  padding: 12px 14px 14px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  cursor: grab;
   scroll-snap-type: x proximity;
   mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
   -webkit-mask-image: linear-gradient(
@@ -290,6 +332,11 @@ footer {
   );
 }
 
+#tray.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
 #tray::-webkit-scrollbar {
   display: none;
 }
@@ -298,6 +345,7 @@ footer {
   position: relative;
   flex: none;
   scroll-snap-align: center;
+  touch-action: pan-x;
   width: var(--ball);
   height: var(--ball);
   border-radius: 50%;
@@ -432,8 +480,13 @@ button:active,
   #mode {
     padding: 0 14px;
   }
-  #tray {
-    max-width: calc(100% - 220px);
+  .tray-wrap {
+    max-width: calc(100% - 210px);
+    gap: 6px;
+  }
+  .nav-arrow {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -479,10 +532,21 @@ button:active,
     padding: 0;
     align-items: flex-start;
   }
-  #tray {
-    gap: 2.6vw;
+  .tray-wrap {
     max-width: 100%;
     width: 100%;
+    gap: 4px;
+  }
+  .nav-arrow {
+    width: 30px;
+    height: 30px;
+  }
+  .nav-arrow .icon {
+    width: 15px;
+    height: 15px;
+  }
+  #tray {
+    gap: 2.6vw;
     padding: 10px 8px 12px;
   }
   .material,
@@ -536,9 +600,20 @@ button:active,
   .utilities {
     gap: 8px;
   }
+  .tray-wrap {
+    max-width: calc(100% - 185px);
+    gap: 5px;
+  }
+  .nav-arrow {
+    width: 28px;
+    height: 28px;
+  }
+  .nav-arrow .icon {
+    width: 14px;
+    height: 14px;
+  }
   #tray {
     gap: 9px;
-    max-width: calc(100% - 190px);
     padding: 6px 8px 8px;
   }
   .icon,
@@ -626,7 +701,7 @@ button:active,
     bottom: 116px;
     left: 8px;
   }
-  #tray {
+  .tray-wrap {
     max-width: 100%;
     width: 100%;
   }

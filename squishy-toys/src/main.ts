@@ -32,6 +32,8 @@ const noticeEl = byId<HTMLDivElement>('notice');
 const tallyEl = byId<HTMLDivElement>('tally');
 const countEl = byId<HTMLElement>('count');
 const trayEl = byId<HTMLDivElement>('tray');
+const trayPrevBtn = byId<HTMLButtonElement>('trayPrev');
+const trayNextBtn = byId<HTMLButtonElement>('trayNext');
 const modeBtn = byId<HTMLButtonElement>('mode');
 const modesEl = byId<HTMLDivElement>('modes');
 const feelingEl = byId<HTMLSpanElement>('feeling');
@@ -155,7 +157,14 @@ function handleResize(): void {
   releaseAllPointers();
   stage.resize(currentToy, stageEl.getBoundingClientRect());
   fx.resize();
+  syncTrayArrows();
   requestRender();
+}
+
+function syncTrayArrows(): void {
+  const maxScroll = trayEl.scrollWidth - trayEl.clientWidth;
+  trayPrevBtn.disabled = trayEl.scrollLeft <= 2;
+  trayNextBtn.disabled = trayEl.scrollLeft >= maxScroll - 2;
 }
 
 function requestRender(): void {
@@ -465,6 +474,70 @@ function bindEvents(): void {
     { passive: false },
   );
 
+  // Smooth mouse/pen drag-to-scroll on the tray (touch uses native inertial pan-x)
+  let trayDragId: number | null = null;
+  let trayStartX = 0;
+  let trayStartScroll = 0;
+  let trayDragged = false;
+
+  trayEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    trayDragId = e.pointerId;
+    trayStartX = e.clientX;
+    trayStartScroll = trayEl.scrollLeft;
+    trayDragged = false;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (trayDragId !== e.pointerId) return;
+    const dx = e.clientX - trayStartX;
+    if (!trayDragged && Math.abs(dx) > 6) {
+      trayDragged = true;
+      trayEl.classList.add('dragging');
+    }
+    if (trayDragged) {
+      trayEl.scrollLeft = trayStartScroll - dx;
+    }
+  });
+
+  const endTrayDrag = (e: PointerEvent): void => {
+    if (trayDragId !== e.pointerId) return;
+    trayDragId = null;
+    trayEl.classList.remove('dragging');
+    if (trayDragged) {
+      setTimeout(() => {
+        trayDragged = false;
+      }, 0);
+    }
+  };
+  window.addEventListener('pointerup', endTrayDrag);
+  window.addEventListener('pointercancel', endTrayDrag);
+
+  trayEl.addEventListener(
+    'click',
+    (e) => {
+      if (trayDragged) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+
+  trayEl.addEventListener('scroll', syncTrayArrows, { passive: true });
+  trayPrevBtn.addEventListener('click', () => {
+    trayEl.scrollBy({
+      left: -Math.max(160, trayEl.clientWidth * 0.72),
+      behavior: reducedMotion.matches ? 'auto' : 'smooth',
+    });
+  });
+  trayNextBtn.addEventListener('click', () => {
+    trayEl.scrollBy({
+      left: Math.max(160, trayEl.clientWidth * 0.72),
+      behavior: reducedMotion.matches ? 'auto' : 'smooth',
+    });
+  });
+
   resetBtn.addEventListener('click', resetToy);
   soundBtn.addEventListener('click', () => {
     sound.toggle();
@@ -532,6 +605,7 @@ try {
   selectMode(modeIndex);
   fx.resize();
   selectToy(readIntStorage('toy', 0, toys.length - 1), false);
+  requestAnimationFrame(syncTrayArrows);
   blinkTimer = setTimeout(requestRender, 3500);
 } catch (err) {
   console.error(err);

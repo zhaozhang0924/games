@@ -153,7 +153,25 @@
           </button>
           <div id="modes" class="ceramic" hidden role="group" aria-label="回弹手感"></div>
         </div>
-        <div id="tray" role="group" aria-label="选择玩具"></div>
+        <div class="tray-wrap">
+          <button
+            id="trayPrev"
+            class="ceramic nav-arrow prev"
+            aria-label="向左滑动角色"
+            title="向左滑动"
+          >
+            <svg class="icon"><use href="#chevron" /></svg>
+          </button>
+          <div id="tray" role="group" aria-label="选择玩具"></div>
+          <button
+            id="trayNext"
+            class="ceramic nav-arrow next"
+            aria-label="向右滑动角色"
+            title="向右滑动"
+          >
+            <svg class="icon"><use href="#chevron" /></svg>
+          </button>
+        </div>
         <button class="ceramic pill" id="reset" title="恢复原形 (R)">
           <svg class="icon"><use href="#reset-icon" /></svg>复原
         </button>
