@@ -8,6 +8,11 @@ import { buildToyParts } from './geometry/toyBuilder';
 import { createToyMaterialFactory } from './materials/toyMaterial';
 import { SquishyRig, type ContactId } from './physics/squishyRig';
 import { StageRenderer, type ToyInstance } from './renderer/stageRenderer';
+import { initAdService } from './services/ads';
+import { getCurrentUser } from './services/auth';
+import { recordToySqueeze } from './services/leaderboard';
+import { canSqueezeToday, consumeOneSqueeze, getQuotaSnapshot } from './services/quota';
+import { ModalController } from './ui/modals';
 import { readIntStorage, readStorage, writeStorage } from './ui/storage';
 
 interface ActivePointer {
@@ -43,6 +48,12 @@ const fullBtn = byId<HTMLButtonElement>('full');
 const fullMark = document.getElementById('fullmark') as unknown as SVGUseElement;
 const resetBtn = byId<HTMLButtonElement>('reset');
 const moveHintEl = byId<HTMLElement>('moveHint');
+const quotaBtn = byId<HTMLButtonElement>('quotaBtn');
+const quotaTextEl = byId<HTMLSpanElement>('quotaText');
+const rankBtn = byId<HTMLButtonElement>('rankBtn');
+const authBtn = byId<HTMLButtonElement>('authBtn');
+const authLabelEl = byId<HTMLSpanElement>('authLabel');
+const modalRoot = byId<HTMLDivElement>('modalRoot');
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -59,6 +70,7 @@ const targetLook = new THREE.Vector2();
 let stage: StageRenderer;
 let currentToy: ToyInstance;
 let toys: ToyInstance[];
+let modals: ModalController;
 
 let yaw = 0;
 let targetYaw = 0;
@@ -93,6 +105,24 @@ function updateCounter(increment: boolean): void {
   const label = `累计揉捏 ${squeezeCount} 次`;
   tallyEl.setAttribute('aria-label', label);
   tallyEl.title = label;
+}
+
+function syncQuotaUi(): void {
+  const quota = getQuotaSnapshot();
+  quotaTextEl.textContent = `${quota.remaining}/${quota.limit}`;
+  quotaBtn.classList.toggle('low', quota.remaining <= 10);
+  quotaBtn.title = `今日剩余 ${quota.remaining}/${quota.limit} 次（点击看广告解锁 +50 次）`;
+}
+
+function syncAuthUi(): void {
+  const user = getCurrentUser();
+  if (user) {
+    authLabelEl.textContent = user.nickname;
+    authBtn.title = `${user.nickname}（${user.phoneMasked}）`;
+  } else {
+    authLabelEl.textContent = '登录';
+    authBtn.title = '手机号授权登录';
+  }
 }
 
 function createToyInstance(spec: ToySpec, id: number): ToyInstance {
@@ -251,6 +281,11 @@ function beginInteraction(
   const rig = currentToy.rig!;
 
   if (hitPoint) {
+    if (!silent && !canSqueezeToday()) {
+      modals.openRewardAdModal(true);
+      return;
+    }
+
     noticeEl.hidden = true;
     const inverse = currentToy.scene.quaternion.clone().invert();
     const viewDir = new THREE.Vector3(
@@ -272,12 +307,18 @@ function beginInteraction(
     });
 
     if (!silent) {
+      const snap = consumeOneSqueeze();
+      recordToySqueeze(currentToy.spec.modelId);
+      syncQuotaUi();
       updateCounter(true);
       sound.press(currentToy.spec.pitch);
       if (++pressTipCount === 2) {
         moveHintEl.textContent = matchMedia('(pointer:coarse)').matches
           ? '双指捏合'
           : '空格双手捏';
+      }
+      if (snap.remaining === 0) {
+        showNotice('今日额度已用完，下次揉捏可看广告解锁 +50 次');
       }
     }
     requestRender();
@@ -339,6 +380,10 @@ function endInteraction(id: ContactId, silent = false): void {
 
 function triggerSpaceSqueeze(): void {
   if (pointers.size) return;
+  if (!canSqueezeToday()) {
+    modals.openRewardAdModal(true);
+    return;
+  }
   const cx = stage.width / 2;
   const cy = stage.baseline - stage.scale * 0.842;
   for (const side of [-1, 1] as const) {
@@ -392,6 +437,7 @@ function selectMode(index: number): void {
 
 function bindEvents(): void {
   document.addEventListener('click', (e) => {
+    if (modals.isOpen()) return;
     const target = e.target as Element | null;
     if (e.detail > 0 && target?.closest('button') && target.closest('button') !== modeBtn) {
       gameCanvas.focus({ preventScroll: true });
@@ -538,6 +584,17 @@ function bindEvents(): void {
     });
   });
 
+  quotaBtn.addEventListener('click', () => {
+    sound.tap();
+    modals.openRewardAdModal(getQuotaSnapshot().remaining === 0);
+  });
+  rankBtn.addEventListener('click', () => {
+    modals.openLeaderboardModal(currentToy.spec.modelId);
+  });
+  authBtn.addEventListener('click', () => {
+    modals.openAuthModal();
+  });
+
   resetBtn.addEventListener('click', resetToy);
   soundBtn.addEventListener('click', () => {
     sound.toggle();
@@ -565,7 +622,7 @@ function bindEvents(): void {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.altKey || e.metaKey || e.ctrlKey || modals.isOpen()) return;
     if (e.code === 'Escape') setModeMenuOpen(false);
     if (e.code === 'KeyR' && !e.repeat) resetToy();
     if (e.code === 'KeyM' && !e.repeat) soundBtn.click();
@@ -598,9 +655,22 @@ function bindEvents(): void {
 
 try {
   stage = new StageRenderer(gameCanvas);
+  modals = new ModalController(modalRoot, {
+    onSelectModelId: (modelId) => {
+      const idx = toys.findIndex((t) => t.spec.modelId === modelId);
+      if (idx >= 0) selectToy(idx);
+    },
+    onQuotaChanged: syncQuotaUi,
+    onAuthChanged: syncAuthUi,
+    onNotice: showNotice,
+    onTapSound: () => sound.tap(),
+  });
+  void initAdService();
   toys = TOY_SPECS.map(createToyInstance);
   bindEvents();
   updateCounter(false);
+  syncAuthUi();
+  syncQuotaUi();
   syncSoundUi();
   selectMode(modeIndex);
   fx.resize();

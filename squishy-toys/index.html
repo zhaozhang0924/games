@@ -65,6 +65,19 @@
             stroke-width="2.2"
           />
         </symbol>
+        <symbol id="trophy" viewBox="0 0 24 24">
+          <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z M7 6H4a2 2 0 0 0 0 4h3 M17 6h3a2 2 0 0 1 0 4h-3 M12 14v5 M8 20h8" />
+        </symbol>
+        <symbol id="user-icon" viewBox="0 0 24 24">
+          <circle cx="12" cy="8.2" r="3.6" />
+          <path d="M5 19.6a7 7 0 0 1 14 0" />
+        </symbol>
+        <symbol id="bolt" viewBox="0 0 24 24">
+          <path fill="currentColor" stroke="none" d="M13.4 2.2 5.2 13h5.5l-1.1 8.8 8.2-10.8h-5.5l1.1-8.8Z" />
+        </symbol>
+        <symbol id="close-icon" viewBox="0 0 24 24">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </symbol>
       </defs>
     </svg>
     <main>
@@ -119,9 +132,18 @@
           </svg>
         </h1>
         <div class="utilities">
+          <button id="quotaBtn" class="ceramic quota-pill" title="今日剩余揉捏次数（点击看广告解锁更多）">
+            <svg class="icon"><use href="#bolt" /></svg><span id="quotaText">100/100</span>
+          </button>
           <div id="tally" class="ceramic" title="累计揉捏次数" aria-label="累计揉捏 0 次">
             <svg class="icon"><use href="#heart" /></svg><strong id="count">0</strong>
           </div>
+          <button id="rankBtn" class="ceramic circle" aria-label="排行榜" title="排行榜">
+            <svg class="icon"><use href="#trophy" /></svg>
+          </button>
+          <button id="authBtn" class="ceramic auth-pill" aria-label="手机号登录" title="手机号授权登录">
+            <svg class="icon"><use href="#user-icon" /></svg><span id="authLabel">登录</span>
+          </button>
           <button
             id="sound"
             class="ceramic circle"
@@ -181,6 +203,7 @@
         ><span>按住揉捏<i>·</i><b id="moveHint">拖动拉伸</b><i>·</i>滑动空白处旋转</span>
       </div>
       <div id="notice" class="ceramic" role="status" hidden></div>
+      <div id="modalRoot" class="modal-backdrop" hidden></div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
