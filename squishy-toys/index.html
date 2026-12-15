@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffdadc" />
+    <title>捏捏乐 · 3D 软萌玩具</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cg fill='%23ff7590'%3E%3Cellipse cx='18' cy='23' rx='12' ry='10'/%3E%3Ccircle cx='6' cy='13' r='4'/%3E%3Ccircle cx='18' cy='7' r='5'/%3E%3Ccircle cx='30' cy='13' r='4'/%3E%3C/g%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="paw" viewBox="0 0 48 48">
+          <g fill="currentColor" stroke="none">
+            <ellipse cx="8" cy="20" rx="5.1" ry="7.2" transform="rotate(-28 8 20)" />
+            <ellipse cx="18" cy="10.7" rx="5.4" ry="7.5" transform="rotate(-12 18 11)" />
+            <ellipse cx="31" cy="11.3" rx="5.4" ry="7.5" transform="rotate(16 31 11)" />
+            <ellipse cx="40.4" cy="21" rx="5.1" ry="7.2" transform="rotate(26 40 21)" />
+            <path
+              d="M24 20C17 20 16.4 24.8 11 30.7C5.8 36.9 9.5 44.5 16.7 43.3Q24 41 31.3 43.3C38.5 44.5 42.2 36.9 37 30.7C31.6 24.8 31 20 24 20Z"
+            />
+          </g>
+        </symbol>
+        <symbol id="heart" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M12 21.1C5.5 16.7 1 12.8 1 7.9C1 1.5 9.05.2 12 5.7C15-.1 23 1.6 23 7.9C23 12.8 18.5 16.7 12 21.1Z"
+          />
+        </symbol>
+        <symbol id="speaker" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M12 4.2c0-1.1-1.1-1.5-2-.8L5.3 8H3a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2.3l4.7 4.6c.9.7 2 .3 2-.8Z"
+          />
+        </symbol>
+        <symbol id="waves" viewBox="0 0 24 24">
+          <path d="M15.6 8.7a4.6 4.6 0 0 1 0 6.6m3.45-10a9.45 9.45 0 0 1 0 13.4" />
+        </symbol>
+        <symbol id="mute" viewBox="0 0 24 24"><path d="m16 9 6 6m0-6-6 6" /></symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path
+            d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3m0 6v3a2 2 0 0 1-2 2h-3m-6 0H6a2 2 0 0 1-2-2v-3"
+          />
+        </symbol>
+        <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5" /></symbol>
+        <symbol id="reset-icon" viewBox="0 0 24 24">
+          <path d="M3.8 9a8.4 8.4 0 1 1 .1 6M3.6 3v6.2H10" />
+        </symbol>
+        <symbol id="speed-icon" viewBox="0 0 24 24">
+          <path
+            d="M4.2 2.8C9 2.7 22 4 20.1 8.5C18.4 12.5 3.4 12.2 3.8 8S20.6 6.6 20.3 13C20 18.9 3.1 18.5 3.7 14S20.8 13 20.1 17.2C19.7 20.4 9.5 21.4 4.8 21.4"
+            stroke-width="2.15"
+          />
+        </symbol>
+        <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" stroke-width="3.8" /></symbol>
+        <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L20 6" stroke-width="3.4" /></symbol>
+        <symbol id="hand" viewBox="0 0 28 28">
+          <path
+            d="M10 10V6a2 2 0 1 1 4 0v7-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v5c0 4-3 7-7 7h-2c-4 0-6-2-8-5l-4-6c-1.3-2 .9-4 2.8-2.4L10 14Z M4 9H1m5-5L4 2m14 3 2-2"
+            stroke-width="2.2"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <canvas
+        id="game"
+        tabindex="0"
+        role="application"
+        aria-label="捏捏乐，用手指或鼠标按压、拉伸玩具。可按空格键双手挤压，方向键旋转，数字键选择玩具。"
+      ></canvas>
+      <div id="stage" aria-hidden="true"></div>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <header>
+        <h1 aria-label="捏捏乐">
+          <svg viewBox="0 0 263 88" fill="none" aria-hidden="true">
+            <defs>
+              <path
+                id="nie"
+                d="M2 14 17 13 M10 3 10.5 42Q10.5 47 5 45 M2 31 17 24 M24 1H46V22.5H24Z M26 11.75H44 M22 33H48 M35 28V44 M20 45H50"
+              />
+              <path id="le" d="M42 3Q34 6 11 7L7 22H45M27 14V42Q27 47 20 44M11.5 31 3 41M38 30 47 40" />
+              <g id="word" stroke-linejoin="round" stroke-linecap="round">
+                <use href="#nie" transform="translate(64 18) rotate(-6 26 24)" />
+                <use href="#nie" transform="translate(125 15) rotate(3 26 24)" />
+                <use href="#le" transform="translate(188 19) rotate(-6 26 24)" />
+              </g>
+              <linearGradient id="wordColor" x2="0" y2="1">
+                <stop stop-color="#ff94aa" />
+                <stop offset="1" stop-color="#ff5e82" />
+              </linearGradient>
+            </defs>
+            <use href="#word" stroke="#ed9a97" stroke-width="18" y="4" />
+            <use href="#word" stroke="#fffdf5" stroke-width="20" y="1" />
+            <use href="#word" stroke="#df4d73" stroke-width="6.85" y="1.05" />
+            <use href="#word" stroke="url(#wordColor)" stroke-width="6.8" />
+            <g transform="translate(4 21) rotate(-20 25 25)">
+              <use
+                href="#paw"
+                width="53"
+                height="53"
+                color="white"
+                style="transform: scale(1.16); transform-origin: 26px 26px"
+              />
+              <use href="#paw" width="53" height="53" color="#ff7599" />
+            </g>
+            <path
+              d="M39 8Q40 18 49 20Q40 21 38 32Q37 22 28 20Q37 18 39 8Z M247 13Q247 23 256 25Q247 26 245 37Q244 27 235 25Q244 23 247 13Z"
+              stroke="#fffaf3"
+              stroke-width="4"
+              stroke-linejoin="round"
+              fill="#ffcb40"
+            />
+          </svg>
+        </h1>
+        <div class="utilities">
+          <div id="tally" class="ceramic" title="累计揉捏次数" aria-label="累计揉捏 0 次">
+            <svg class="icon"><use href="#heart" /></svg><strong id="count">0</strong>
+          </div>
+          <button
+            id="sound"
+            class="ceramic circle"
+            aria-label="音效"
+            aria-pressed="true"
+            title="关闭音效 (M)"
+          >
+            <svg class="icon">
+              <use href="#speaker" />
+              <use id="soundmark" href="#waves" />
+            </svg>
+          </button>
+          <button id="full" class="ceramic circle" aria-label="全屏" title="全屏">
+            <svg class="icon"><use id="fullmark" href="#expand" /></svg>
+          </button>
+        </div>
+      </header>
+      <footer>
+        <div class="material">
+          <button
+            id="mode"
+            class="ceramic pill"
+            aria-expanded="false"
+            aria-controls="modes"
+            title="回弹手感"
+          >
+            <svg class="icon"><use href="#speed-icon" /></svg><span id="feeling">软糯</span
+            ><svg class="icon twist"><use href="#chevron" /></svg>
+          </button>
+          <div id="modes" class="ceramic" hidden role="group" aria-label="回弹手感"></div>
+        </div>
+        <div id="tray" role="group" aria-label="选择玩具"></div>
+        <button class="ceramic pill" id="reset" title="恢复原形 (R)">
+          <svg class="icon"><use href="#reset-icon" /></svg>复原
+        </button>
+      </footer>
+      <div id="hint">
+        <svg class="icon" viewBox="0 0 28 28"><use href="#hand" /></svg
+        ><span>按住揉捏<i>·</i><b id="moveHint">拖动拉伸</b><i>·</i>滑动空白处旋转</span>
+      </div>
+      <div id="notice" class="ceramic" role="status" hidden></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

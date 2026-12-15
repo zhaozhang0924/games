@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffdadc" />
+    <title>Games · 网页小游戏合集</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font: 16px / 1.5 ui-rounded, PingFang SC, Microsoft YaHei, system-ui, sans-serif;
+        color: #6b3f3d;
+        background: linear-gradient(180deg, #ffe7ea 0%, #fff4ec 100%);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        padding: 48px 24px 64px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      header {
+        text-align: center;
+        margin-bottom: 40px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(28px, 4vw, 40px);
+        color: #ff5e82;
+        letter-spacing: 0.04em;
+      }
+      header p {
+        margin: 0;
+        color: #96615f;
+        font-size: 15px;
+      }
+      .grid {
+        width: 100%;
+        max-width: 920px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 22px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 24px;
+        border-radius: 26px;
+        text-decoration: none;
+        color: inherit;
+        background: linear-gradient(175deg, #fff 5%, #fffbf1 90%);
+        box-shadow:
+          inset 0 2px #fff,
+          0 4px #f3bcb8,
+          0 10px 20px #c15d7122;
+        transition:
+          transform 0.18s cubic-bezier(0.2, 1.8, 0.35, 1),
+          box-shadow 0.18s ease;
+      }
+      .card:hover {
+        transform: translateY(-4px);
+        box-shadow:
+          inset 0 2px #fff,
+          0 6px #f3bcb8,
+          0 14px 26px #c15d7130;
+      }
+      .card:active {
+        transform: translateY(2px);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        align-self: flex-start;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #dc557b;
+        background: #ffe4ea;
+      }
+      .card h2 {
+        margin: 4px 0 0;
+        font-size: 20px;
+        color: #5c3331;
+      }
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        color: #8c5c5a;
+      }
+      .cta {
+        margin-top: auto;
+        padding-top: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #ff5e82;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Games 合集</h1>
+      <p>基于 WebGL / Three.js 打造的趣味网页小游戏</p>
+    </header>
+    <main class="grid">
+      <a class="card" href="./squishy-toys/">
+        <span class="badge">Three.js · 软体物理</span>
+        <h2>捏捏乐 · 3D 软萌玩具</h2>
+        <p>5 款程序化 3D 软胶玩具（橘猫、草莓兔、蛋黄鸭、薄荷龙、芋泥章鱼），支持揉捏拉伸、三种回弹手感与合成音效。</p>
+        <span class="cta">立即体验 →</span>
+      </a>
+    </main>
+  </body>
+</html>

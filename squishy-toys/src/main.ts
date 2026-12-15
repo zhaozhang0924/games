@@ -1,0 +1,519 @@
+import './styles/main.css';
+import * as THREE from 'three';
+import { SoundEngine } from './audio/soundEngine';
+import { CAMERA_ELEVATION, FEEL_MODES } from './config/physics';
+import { TOY_SPECS, type ToySpec } from './config/toys';
+import { ParticleCanvas } from './fx/particleCanvas';
+import { buildToyParts } from './geometry/toyBuilder';
+import { createToyMaterialFactory } from './materials/toyMaterial';
+import { SquishyRig, type ContactId } from './physics/squishyRig';
+import { StageRenderer, type ToyInstance } from './renderer/stageRenderer';
+import { readIntStorage, readStorage, writeStorage } from './ui/storage';
+
+interface ActivePointer {
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  time: number;
+  point?: THREE.Vector3;
+  inverse?: THREE.Quaternion;
+  tension: number;
+  angle?: number;
+}
+
+const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const nowSec = (): number => performance.now() / 1000;
+
+const gameCanvas = byId<HTMLCanvasElement>('game');
+const fxCanvas = byId<HTMLCanvasElement>('fx');
+const stageEl = byId<HTMLDivElement>('stage');
+const noticeEl = byId<HTMLDivElement>('notice');
+const tallyEl = byId<HTMLDivElement>('tally');
+const countEl = byId<HTMLElement>('count');
+const trayEl = byId<HTMLDivElement>('tray');
+const modeBtn = byId<HTMLButtonElement>('mode');
+const modesEl = byId<HTMLDivElement>('modes');
+const feelingEl = byId<HTMLSpanElement>('feeling');
+const soundBtn = byId<HTMLButtonElement>('sound');
+const soundMark = document.getElementById('soundmark') as unknown as SVGUseElement;
+const fullBtn = byId<HTMLButtonElement>('full');
+const fullMark = document.getElementById('fullmark') as unknown as SVGUseElement;
+const resetBtn = byId<HTMLButtonElement>('reset');
+const moveHintEl = byId<HTMLElement>('moveHint');
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+let modeIndex = readIntStorage('mode', 1, 2);
+let squeezeCount = readIntStorage('count', 0, 1e9);
+const sound = new SoundEngine(readStorage('sound', 'on') === 'on');
+const fx = new ParticleCanvas(fxCanvas, reducedMotion);
+
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const pointers = new Map<ContactId, ActivePointer>();
+const targetLook = new THREE.Vector2();
+
+let stage: StageRenderer;
+let currentToy: ToyInstance;
+let toys: ToyInstance[];
+
+let yaw = 0;
+let targetYaw = 0;
+let popStart = -8;
+let frameTime = nowSec();
+let lastFrameTime = frameTime;
+let rafId = 0;
+let pressTipCount = 0;
+let nextBlinkTime = frameTime + 3.47;
+let blinkTimer: ReturnType<typeof setTimeout> | undefined;
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showNotice(message: string): void {
+  noticeEl.textContent = message;
+  noticeEl.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    noticeEl.hidden = true;
+  }, 1150);
+}
+
+function updateCounter(increment: boolean): void {
+  if (increment) {
+    squeezeCount++;
+    writeStorage('count', squeezeCount);
+    tallyEl.classList.remove('pulse');
+    void tallyEl.offsetWidth;
+    tallyEl.classList.add('pulse');
+  }
+  countEl.textContent =
+    squeezeCount < 10000 ? String(squeezeCount) : `${(squeezeCount / 10000).toFixed(1)}万`;
+  const label = `累计揉捏 ${squeezeCount} 次`;
+  tallyEl.setAttribute('aria-label', label);
+  tallyEl.title = label;
+}
+
+function createToyInstance(spec: ToySpec, id: number): ToyInstance {
+  const parts = buildToyParts(id);
+  const scene = new THREE.Scene();
+  const { params, make } = createToyMaterialFactory(id);
+
+  for (const part of parts) {
+    scene.add(new THREE.Mesh(part.geometry, make(part.color, part.paint)));
+  }
+
+  const button = document.createElement('button');
+  button.className = 'toy';
+  button.title = spec.name;
+  button.setAttribute('aria-label', spec.name);
+  button.innerHTML =
+    '<canvas aria-hidden="true"></canvas><span><svg class="icon"><use href="#check"/></svg></span>';
+  button.addEventListener('click', () => selectToy(id));
+  trayEl.append(button);
+
+  const instance: ToyInstance = { spec, id, parts, params, scene, button };
+  stage.renderThumbnail(button.firstElementChild as HTMLCanvasElement, instance);
+  return instance;
+}
+
+function selectToy(id: number, animate = true): void {
+  if (currentToy) {
+    releaseAllPointers();
+    currentToy.rig?.clear();
+    if (animate) sound.tap();
+  }
+
+  currentToy = toys[id];
+  if (!currentToy.rig) {
+    currentToy.rig = new SquishyRig(currentToy.parts);
+  }
+  currentToy.rig.mode = modeIndex;
+
+  toys.forEach((toy) => toy.button.setAttribute('aria-pressed', String(toy === currentToy)));
+
+  popStart = animate && !reducedMotion.matches ? nowSec() : -8;
+  yaw = targetYaw = 0;
+  currentToy.scene.rotation.set(0, 0, 0);
+  currentToy.scene.scale.setScalar(1);
+  currentToy.scene.position.set(0, 0, 0);
+  currentToy.scene.updateMatrixWorld(true);
+  targetLook.set(0, 0);
+  currentToy.params.look.value.set(0, 0);
+
+  if (animate) showNotice(currentToy.spec.name);
+  writeStorage('toy', id);
+  stage.resize(currentToy, stageEl.getBoundingClientRect());
+  requestRender();
+}
+
+function handleResize(): void {
+  releaseAllPointers();
+  stage.resize(currentToy, stageEl.getBoundingClientRect());
+  fx.resize();
+  requestRender();
+}
+
+function requestRender(): void {
+  if (!rafId) {
+    rafId = requestAnimationFrame(renderFrame);
+  }
+}
+
+function renderFrame(): void {
+  rafId = 0;
+  frameTime = nowSec();
+  const dt = Math.min(0.048, Math.max(0.001, frameTime - lastFrameTime));
+  lastFrameTime = frameTime;
+
+  const rig = currentToy.rig!;
+  const { params, scene } = currentToy;
+
+  rig.step(dt, frameTime);
+  params.smile.value = rig.mood;
+  params.stretch.value = rig.tension;
+  params.joy.value = Math.min(1, rig.mood * 0.98 + rig.tension * 0.26);
+
+  const look = params.look.value;
+  look.lerp(targetLook, 1 - Math.exp(-dt * 9.8));
+
+  const blinkElapsed = frameTime - nextBlinkTime;
+  params.blink.value =
+    blinkElapsed < 0 || blinkElapsed > 0.191 || reducedMotion.matches
+      ? 0
+      : Math.sin((Math.PI * blinkElapsed) / 0.191) ** 2;
+
+  if (blinkElapsed > 0.191) {
+    nextBlinkTime = frameTime + 2.9 + Math.random() * 3.5;
+    clearTimeout(blinkTimer);
+    blinkTimer = setTimeout(requestRender, Math.ceil((nextBlinkTime - frameTime) * 1000) + 1);
+  }
+
+  yaw += (targetYaw - yaw) * (1 - Math.exp(-dt * 21));
+  if (Math.abs(targetYaw - yaw) < 7e-4) {
+    yaw = targetYaw;
+  }
+  scene.rotation.y = yaw;
+
+  const popProgress = Math.min(1, (frameTime - popStart) / 0.51);
+  const bounce = (1 - popProgress) ** 2 * Math.sin(popProgress * 9.425);
+  scene.scale.set(1 - 0.09 * bounce, 1 + 0.16 * bounce, 1 - 0.03 * bounce);
+  scene.position.y = 0.19 * (1 - popProgress) ** 3;
+
+  stage.contain(currentToy);
+  stage.draw(currentToy);
+  fx.draw(frameTime);
+
+  if (
+    rig.active ||
+    fx.pieces.length > 0 ||
+    popProgress < 1 ||
+    targetYaw !== yaw ||
+    look.distanceToSquared(targetLook) > 1e-5 ||
+    (blinkElapsed >= 0 && blinkElapsed <= 0.191)
+  ) {
+    requestRender();
+  }
+}
+
+function pickToySurface(clientX: number, clientY: number): THREE.Vector3 | undefined {
+  ndc.set((2 * clientX) / stage.width - 1, 1 - (2 * clientY) / stage.height);
+  raycaster.setFromCamera(ndc, stage.camera);
+  const hit = raycaster.intersectObjects(currentToy.scene.children, false)[0];
+  if (hit) {
+    return currentToy.scene.worldToLocal(hit.point);
+  }
+  return undefined;
+}
+
+function beginInteraction(
+  id: ContactId,
+  clientX: number,
+  clientY: number,
+  fromKeyboard = false,
+  silent = false,
+): void {
+  const hitPoint = pickToySurface(clientX, clientY);
+  const t = nowSec();
+  const rig = currentToy.rig!;
+
+  if (hitPoint) {
+    noticeEl.hidden = true;
+    const inverse = currentToy.scene.quaternion.clone().invert();
+    const viewDir = new THREE.Vector3(
+      0,
+      Math.sin(CAMERA_ELEVATION),
+      Math.cos(CAMERA_ELEVATION),
+    ).applyQuaternion(inverse);
+
+    rig.begin(id, hitPoint, viewDir, t);
+    pointers.set(id, {
+      x: clientX,
+      y: clientY,
+      px: clientX,
+      py: clientY,
+      point: hitPoint,
+      inverse,
+      time: t,
+      tension: 0,
+    });
+
+    if (!silent) {
+      updateCounter(true);
+      sound.press(currentToy.spec.pitch);
+      if (++pressTipCount === 2) {
+        moveHintEl.textContent = matchMedia('(pointer:coarse)').matches
+          ? '双指捏合'
+          : '空格双手捏';
+      }
+    }
+    requestRender();
+  } else if (!fromKeyboard && !rig.contacts.size && !pointers.size) {
+    pointers.set(id, {
+      x: clientX,
+      y: clientY,
+      px: clientX,
+      py: clientY,
+      angle: targetYaw,
+      time: t,
+      tension: 0,
+    });
+  }
+}
+
+function moveInteraction(id: ContactId, clientX: number, clientY: number): void {
+  const ptr = pointers.get(id);
+  if (!ptr) return;
+
+  const dx = (clientX - ptr.x) / stage.scale;
+  const dy = (ptr.y - clientY) / stage.scale;
+
+  if (ptr.point && ptr.inverse) {
+    const delta = new THREE.Vector3(
+      dx,
+      dy * Math.cos(CAMERA_ELEVATION),
+      -dy * Math.sin(CAMERA_ELEVATION),
+    ).applyQuaternion(ptr.inverse);
+
+    currentToy.rig!.move(id, delta);
+    ptr.tension = Math.min(1, Math.hypot(dx, dy) * 0.67);
+    if (Math.hypot(clientX - ptr.px, clientY - ptr.py) > stage.scale * 0.014) {
+      sound.rub(ptr.tension);
+    }
+  } else if (!currentToy.rig!.contacts.size && ptr.angle !== undefined) {
+    targetYaw = ptr.angle + dx * 1.44;
+  }
+
+  ptr.px = clientX;
+  ptr.py = clientY;
+  requestRender();
+}
+
+function endInteraction(id: ContactId, silent = false): void {
+  const ptr = pointers.get(id);
+  if (!ptr) return;
+
+  if (ptr.point) {
+    currentToy.rig!.end(id);
+    if (!silent) {
+      sound.release(currentToy.spec.pitch, ptr.tension, modeIndex);
+      fx.burst(ptr.px, ptr.py, nowSec(), ptr.tension > 0.46 || squeezeCount % 10 === 0);
+    }
+  }
+  pointers.delete(id);
+  requestRender();
+}
+
+function triggerSpaceSqueeze(): void {
+  if (pointers.size) return;
+  const cx = stage.width / 2;
+  const cy = stage.baseline - stage.scale * 0.842;
+  for (const side of [-1, 1] as const) {
+    const key = side < 0 ? 'keyLeft' : 'keyRight';
+    beginInteraction(key, cx + side * 0.937 * stage.scale, cy, true, side > 0);
+    moveInteraction(key, cx + side * 0.327 * stage.scale, cy);
+  }
+}
+
+function releaseAllPointers(): void {
+  for (const id of pointers.keys()) {
+    endInteraction(id, true);
+  }
+}
+
+function resetToy(): void {
+  releaseAllPointers();
+  currentToy.rig!.clear();
+  yaw -= Math.round(yaw / (Math.PI * 2)) * Math.PI * 2;
+  targetYaw = 0;
+  targetLook.set(0, 0);
+  popStart = reducedMotion.matches ? -1 : nowSec();
+  sound.tap();
+  requestRender();
+}
+
+function syncSoundUi(): void {
+  soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+  soundMark.setAttribute('href', sound.enabled ? '#waves' : '#mute');
+  soundBtn.title = `${sound.enabled ? '关闭' : '开启'}音效 (M)`;
+  writeStorage('sound', sound.enabled ? 'on' : 'off');
+}
+
+function setModeMenuOpen(open: boolean): void {
+  modeBtn.setAttribute('aria-expanded', String(open));
+  modesEl.hidden = !open;
+}
+
+function selectMode(index: number): void {
+  modeIndex = index;
+  feelingEl.textContent = FEEL_MODES[index].label;
+  Array.from(modesEl.children).forEach((child, idx) => {
+    child.setAttribute('aria-pressed', String(index === idx));
+  });
+  if (currentToy?.rig) {
+    currentToy.rig.mode = index;
+  }
+  writeStorage('mode', index);
+  setModeMenuOpen(false);
+}
+
+function bindEvents(): void {
+  document.addEventListener('click', (e) => {
+    const target = e.target as Element | null;
+    if (e.detail > 0 && target?.closest('button') && target.closest('button') !== modeBtn) {
+      gameCanvas.focus({ preventScroll: true });
+    }
+  });
+
+  gameCanvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    gameCanvas.focus({ preventScroll: true });
+    gameCanvas.setPointerCapture(e.pointerId);
+    beginInteraction(e.pointerId, e.clientX, e.clientY);
+  });
+
+  gameCanvas.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) {
+      moveInteraction(e.pointerId, e.clientX, e.clientY);
+    }
+    if (e.pointerType === 'mouse') {
+      targetLook.set(
+        THREE.MathUtils.clamp((e.clientX - stage.width / 2) / stage.scale, -1, 1),
+        THREE.MathUtils.clamp((stage.height * 0.46 - e.clientY) / stage.scale, -1, 1),
+      );
+      requestRender();
+    }
+  });
+
+  gameCanvas.addEventListener('pointerup', (e) => {
+    moveInteraction(e.pointerId, e.clientX, e.clientY);
+    endInteraction(e.pointerId);
+  });
+
+  for (const eventName of ['pointercancel', 'lostpointercapture'] as const) {
+    gameCanvas.addEventListener(eventName, (e) => endInteraction(e.pointerId, true));
+  }
+
+  gameCanvas.addEventListener('pointerleave', () => {
+    targetLook.set(0, 0);
+    requestRender();
+  });
+
+  gameCanvas.addEventListener('touchend', () => sound.unlock(), { passive: true });
+  gameCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  window.addEventListener('blur', releaseAllPointers);
+  window.addEventListener('resize', handleResize);
+  new ResizeObserver(handleResize).observe(stageEl);
+  gameCanvas.addEventListener('webglcontextrestored', () => handleResize());
+
+  for (const [idx, mode] of FEEL_MODES.entries()) {
+    const btn = document.createElement('button');
+    btn.innerHTML = `${mode.label}<svg class="icon"><use href="#check"/></svg>`;
+    btn.addEventListener('click', () => {
+      selectMode(idx);
+      sound.tap();
+      modeBtn.focus();
+    });
+    modesEl.append(btn);
+  }
+
+  modeBtn.addEventListener('click', () => setModeMenuOpen(modesEl.hidden));
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!(e.target as Element | null)?.closest('.material')) {
+        setModeMenuOpen(false);
+      }
+    },
+    true,
+  );
+
+  resetBtn.addEventListener('click', resetToy);
+  soundBtn.addEventListener('click', () => {
+    sound.toggle();
+    syncSoundUi();
+  });
+
+  fullBtn.hidden = !document.fullscreenEnabled;
+  fullBtn.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      showNotice('当前浏览器无法切换全屏');
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    const isFull = Boolean(document.fullscreenElement);
+    fullMark.setAttribute('href', isFull ? '#shrink' : '#expand');
+    fullBtn.title = isFull ? '退出全屏' : '全屏';
+    fullBtn.setAttribute('aria-label', fullBtn.title);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.code === 'Escape') setModeMenuOpen(false);
+    if (e.code === 'KeyR' && !e.repeat) resetToy();
+    if (e.code === 'KeyM' && !e.repeat) soundBtn.click();
+    if (e.key >= '1' && e.key <= '5' && e.key.length === 1 && !e.repeat) {
+      selectToy(Number(e.key) - 1);
+    }
+    if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+      e.preventDefault();
+      targetYaw += e.code === 'ArrowRight' ? 0.28 : -0.28;
+      requestRender();
+    }
+    if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      if (!e.repeat) triggerSpaceSqueeze();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      endInteraction('keyLeft');
+      endInteraction('keyRight', true);
+    }
+  });
+}
+
+try {
+  stage = new StageRenderer(gameCanvas);
+  toys = TOY_SPECS.map(createToyInstance);
+  bindEvents();
+  updateCounter(false);
+  syncSoundUi();
+  selectMode(modeIndex);
+  fx.resize();
+  selectToy(readIntStorage('toy', 0, toys.length - 1), false);
+  blinkTimer = setTimeout(requestRender, 3500);
+} catch (err) {
+  console.error(err);
+  noticeEl.textContent = '请用开启了硬件加速、支持 WebGL 2 的浏览器打开';
+  noticeEl.hidden = false;
+}
