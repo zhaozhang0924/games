@@ -42,7 +42,7 @@ const AD_SPONSORS = [
   },
   {
     brand: '想你捏 · 软萌文创星球',
-    title: '16 城网红公仔 + 19 款经典软萌公仔',
+    title: '37 城网红公仔 + 19 款经典软萌公仔',
     desc: '武汉蒜鸟、成都花花、西安绒馍馍全员在线，免费解锁额度畅玩解压！',
     cta: '广告播放结束立即到账 +50 次',
     bg: 'linear-gradient(135deg, #54b4ff 0%, #7f8cff 52%, #7ee6c8 100%)',
@@ -164,6 +164,7 @@ export class ModalController {
               <polyline points="${routePoints}" fill="none" stroke="${info.accent}" stroke-width="1.3" stroke-dasharray="2.4 2" opacity="0.8"/>
             </svg>
             <div class="map-subtitle-pill">${escapeHtml(info.subtitle)}</div>
+            <div class="map-xhs-badge">📕 小红书热门机位</div>
             ${info.spots
               .map(
                 (s, idx) => `
@@ -183,9 +184,22 @@ export class ModalController {
           <div class="spot-detail-card">
             <div class="spot-detail-head">
               <strong>${escapeHtml(spot.name)}</strong>
-              <span class="spot-tag" style="background:${info.accent}1f;color:${info.accent}">${escapeHtml(spot.tag)}</span>
+              <div class="spot-tags-row">
+                <span class="spot-hot-tag">📕 ${escapeHtml(spot.hotTag)}</span>
+                <span class="spot-tag" style="background:${info.accent}1f;color:${info.accent}">${escapeHtml(spot.tag)}</span>
+              </div>
             </div>
             <p>${escapeHtml(spot.desc)}</p>
+            <div class="spot-guide-box">
+              <div class="spot-guide-row">
+                <span class="guide-label">📷 推荐机位</span>
+                <span class="guide-val">${escapeHtml(spot.cameraSpot)}</span>
+              </div>
+              <div class="spot-guide-row">
+                <span class="guide-label">⏰ 最佳时段</span>
+                <span class="guide-val">${escapeHtml(spot.bestTime)}</span>
+              </div>
+            </div>
           </div>
           <div class="spot-chips">
             ${info.spots

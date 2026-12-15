@@ -1541,12 +1541,29 @@ button:active,
   position: absolute;
   top: 10px;
   left: 12px;
+  max-width: calc(100% - 134px);
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   color: #464e82;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-xhs-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 42, 74, 0.9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(255, 42, 74, 0.28);
 }
 
 .spot-pin {
@@ -1604,13 +1621,30 @@ button:active,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .spot-detail-head strong {
   font-size: 15.5px;
   color: #3a4068;
+}
+
+.spot-tags-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.spot-hot-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffebf0;
+  color: #e62e4d;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .spot-tag {
@@ -1625,6 +1659,36 @@ button:active,
   font-size: 13px;
   line-height: 1.5;
   color: #656e99;
+}
+
+.spot-guide-box {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px dashed #d4dfff;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.spot-guide-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.guide-label {
+  flex: none;
+  font-weight: 800;
+  color: #4f5994;
+}
+
+.guide-val {
+  color: #5b638f;
+  font-weight: 600;
 }
 
 .spot-chips {
