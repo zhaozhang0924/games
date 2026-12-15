@@ -6,6 +6,7 @@ uniform float shellFrac;
 uniform float furLength;
 
 varying vec3 vN, vUnit, vRest, vWorld;
+varying vec3 vTangent;
 varying float vAO;
 varying float vClump;
 
@@ -15,17 +16,22 @@ void main() {
   vUnit = unit;
   vRest = rest;
 
-  // Smooth low-frequency tuft clumping & natural plush combing swirl
-  vec3 cWave = sin(rest * 7.5 + vec3(0., 2.1, 4.2)) * cos(rest.yzx * 6.2 + vec3(1.3, 3.7, .5));
-  vClump = .5 + .5 * clamp(dot(cWave, vec3(.45, .45, .45)), -1., 1.);
+  // Smooth organic combing flow tangent along the surface (flows gently downward + radial tuft swirl)
+  vec3 swirl = sin(rest * 5.2 + vec3(.4, 1.7, 3.1)) * cos(rest.yzx * 4.6 + vec3(2.1, .6, 4.3));
+  vClump = .5 + .5 * clamp(dot(swirl, vec3(.45, .45, .45)), -1., 1.);
 
-  // Non-linear shell height: dense roots, airy wispy tips with gentle gravity & swirl comb
-  float curve = shellFrac * shellFrac;
-  float h = shellFrac * furLength * (.86 + .28 * vClump);
-  vec3 comb = vec3(cWave.x * .018, -.026 + cWave.y * .010, cWave.z * .016) * curve;
-  vec3 pos = position + normal * h + comb;
+  vec3 downFlow = vec3(swirl.x * .34, -1.0 + swirl.y * .18, swirl.z * .34);
+  vec3 tangent = downFlow - normal * dot(downFlow, normal);
+  float tLen = length(tangent);
+  tangent = tLen > .001 ? tangent / tLen : vec3(0., -1., 0.);
+
+  // Curved silky extrusion: straight out at root, gracefully combed & drooping at tips
+  float bend = shellFrac * shellFrac;
+  float h = shellFrac * furLength * (.90 + .22 * vClump);
+  vec3 pos = position + normal * h + tangent * (furLength * .34 * bend);
 
   vWorld = (modelMatrix * vec4(pos, 1.)).xyz;
   vN = normalMatrix * normal;
+  vTangent = normalize(normalMatrix * tangent);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
 }

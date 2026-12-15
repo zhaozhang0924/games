@@ -643,17 +643,18 @@ void main() {
   vec3 n = normalize(vN);
   vec3 albedo = colorize(baseColor, vRest, vUnit);
 
-  // Rich combed micro-fur undercoat when in plush (毛绒绒) mode
+  // Silky smooth combed plush undercoat (zero blocky pixel noise, matches 24-shell outer fur!)
   if (plush > .5) {
-    vec3 fp = vRest * 62.;
-    float clumpU = sin(vRest.x * 11. + sin(vRest.y * 13. + vRest.z * 9.)) * cos(vRest.y * 12. - vRest.z * 10.);
-    // Directional combed silky streaks (anisotropic vertical/tuft grain)
-    vec3 streakP = vec3(fp.x * 1.45 + clumpU * 1.8, fp.y * .48, fp.z * 1.45);
-    float s1 = fract(sin(dot(floor(streakP), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float s2 = fract(sin(dot(floor(streakP + .5), vec3(39.346, 11.135, 83.155))) * 43758.5453);
-    float fineNap = ((s1 + s2) * .5 - .5) * .13;
-    float tuftShade = clumpU * .045;
-    albedo = clamp(albedo * (1. + fineNap + tuftShade), 0., 1.);
+    vec3 w = pow(abs(normalize(vUnit)), vec3(4.));
+    w /= max(.0001, w.x + w.y + w.z);
+    float tuft = sin(vRest.x * 7.5 + sin(vRest.y * 8.2 + vRest.z * 6.4)) * cos(vRest.y * 7.2 - vRest.z * 6.8);
+    // Smooth combed silk micro-ridges along 2D tangent planes
+    float rx = sin(vRest.z * 115. + tuft * 3.5) * cos(vRest.y * 34. + tuft * 1.4);
+    float ry = sin(vRest.x * 115. + tuft * 3.5) * cos(vRest.z * 34. + tuft * 1.4);
+    float rz = sin(vRest.x * 115. + tuft * 3.5) * cos(vRest.y * 34. + tuft * 1.4);
+    float silkRidge = (rx * w.x + ry * w.y + rz * w.z) * .045;
+    float softTuft = tuft * .04;
+    albedo = clamp(albedo * (.94 + silkRidge + softTuft), 0., 1.);
   }
 
   float key = dot(n, normalize(vec3(-.66, .84, .68)));

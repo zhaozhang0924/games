@@ -134,8 +134,21 @@ export class StageRenderer {
       this.camera.position.x = 0.182;
     }
 
+    // Fast LOD for 168x168 thumbnails: render 1/3 of fur shells for crisp speed
+    const hiddenForThumb: THREE.Object3D[] = [];
+    for (const child of toy.scene.children) {
+      if (child.userData.isFurShell && child.visible && (child.userData.shellIdx as number) % 3 !== 0) {
+        child.visible = false;
+        hiddenForThumb.push(child);
+      }
+    }
+
     renderer.render(toy.scene, this.camera);
     targetCanvas.getContext('2d')?.drawImage(this.canvas, 0, 0);
+
+    for (const shell of hiddenForThumb) {
+      shell.visible = true;
+    }
   }
 
   private setCamera(width: number, height: number, scale: number, baseline: number): void {

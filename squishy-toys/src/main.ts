@@ -218,8 +218,8 @@ function togglePlushMode(): void {
   requestRender();
 }
 
-const FUR_SHELL_FRACS = Array.from({ length: 14 }, (_, idx) =>
-  Number(Math.pow((idx + 1) / 14, 1.12).toFixed(4)),
+const FUR_SHELL_FRACS = Array.from({ length: 24 }, (_, idx) =>
+  Number(Math.pow((idx + 1) / 24, 1.08).toFixed(4)),
 );
 
 function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
@@ -247,6 +247,7 @@ function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
         makeFurShell(part.color, part.paint, FUR_SHELL_FRACS[s], furLen),
       );
       shell.userData.isFurShell = true;
+      shell.userData.shellIdx = s;
       shell.renderOrder = s + 1;
       shell.visible = plushEnabled;
       scene.add(shell);
