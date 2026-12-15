@@ -1,0 +1,97 @@
+name: Check App Store Connect iOS Builds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-ios-builds.yml'
+  workflow_dispatch:
+
+jobs:
+  check-builds:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query App Store Connect Build Status
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          set -eo pipefail
+          KEY_ID=$(printf '%s' "$APP_STORE_CONNECT_API_KEY_ID" | tr -d '[:space:]')
+          ISSUER_ID=$(printf '%s' "$APP_STORE_CONNECT_ISSUER_ID" | tr -d '[:space:]')
+          KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          RAW_P8=$(printf '%s' "$APP_STORE_CONNECT_API_KEY_P8" | tr -d '\r')
+          if printf '%s' "$RAW_P8" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%b\n' "$RAW_P8" > "$KEY_PATH"
+          else
+            printf '%s' "$RAW_P8" | tr -d '[:space:]' | base64 --decode > "$KEY_PATH"
+          fi
+          chmod 600 "$KEY_PATH"
+
+          KEY_PATH="$KEY_PATH" KEY_ID="$KEY_ID" ISSUER_ID="$ISSUER_ID" python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request, urllib.error
+
+          def b64u(b: bytes) -> str:
+              return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+          now = int(time.time())
+          header = b64u(json.dumps({"alg": "ES256", "kid": os.environ["KEY_ID"], "typ": "JWT"}, separators=(",", ":")).encode())
+          payload = b64u(json.dumps({"iss": os.environ["ISSUER_ID"], "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+          der = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", os.environ["KEY_PATH"]], input=f"{header}.{payload}".encode())
+          idx = 2 if der[1] < 0x80 else 2 + (der[1] & 0x7f)
+          r_len = der[idx + 1]
+          r = der[idx + 2 : idx + 2 + r_len].lstrip(b"\x00").rjust(32, b"\x00")
+          idx = idx + 2 + r_len
+          s_len = der[idx + 1]
+          s = der[idx + 2 : idx + 2 + s_len].lstrip(b"\x00").rjust(32, b"\x00")
+          jwt = f"{header}.{payload}.{b64u(r + s)}"
+
+          def get(path):
+              req = urllib.request.Request(f"https://api.appstoreconnect.apple.com{path}", headers={"Authorization": f"Bearer {jwt}"})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      return resp.status, json.loads(resp.read().decode())
+              except urllib.error.HTTPError as e:
+                  return e.code, {"error": e.read().decode(errors="replace")[:400]}
+
+          st1, builds = get("/v1/apps/6847524616/builds?limit=10")
+          b_summary = [
+              {
+                  "ver": b.get("attributes", {}).get("version"),
+                  "state": b.get("attributes", {}).get("processingState"),
+                  "uploaded": b.get("attributes", {}).get("uploadedDate"),
+                  "expired": b.get("attributes", {}).get("expired"),
+              }
+              for b in builds.get("data", [])
+          ]
+          msg1 = f"App 6847524616 builds (HTTP {st1}): {json.dumps(b_summary)}"
+          print(msg1)
+          print(f"::notice::{msg1}")
+
+          st2, uploads = get("/v1/apps/6847524616/buildUploads?limit=10")
+          u_summary = [
+              {
+                  "ver": u.get("attributes", {}).get("cfBundleVersion"),
+                  "short": u.get("attributes", {}).get("cfBundleShortVersionString"),
+                  "state": u.get("attributes", {}).get("state"),
+              }
+              for u in uploads.get("data", [])
+          ]
+          msg2 = f"App 6847524616 buildUploads (HTTP {st2}): {json.dumps(u_summary)}"
+          print(msg2)
+          print(f"::notice::{msg2}")
+
+          st3, all_b = get("/v1/builds?limit=5&include=app")
+          a_summary = [
+              {
+                  "ver": b.get("attributes", {}).get("version"),
+                  "state": b.get("attributes", {}).get("processingState"),
+                  "appId": b.get("relationships", {}).get("app", {}).get("data", {}).get("id"),
+              }
+              for b in all_b.get("data", [])
+          ]
+          msg3 = f"All recent builds (HTTP {st3}): {json.dumps(a_summary)}"
+          print(msg3)
+          print(f"::notice::{msg3}")
+          PY
