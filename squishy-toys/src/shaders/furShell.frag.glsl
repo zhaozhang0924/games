@@ -9,9 +9,9 @@ uniform float hasCityBadge;
 
 varying vec3 vN, vUnit, vRest, vWorld;
 varying float vAO;
+varying float vClump;
 
 float sat(float v) { return clamp(v, 0., 1.); }
-float bell(float v) { return exp(-v * v); }
 
 float mask(float dist) {
   float w = clamp(fwidth(dist) * .6, .0015, .024);
@@ -22,13 +22,6 @@ float oval(vec2 q, vec2 r) {
   return (length(q / r) - 1.) * min(r.x, r.y);
 }
 
-float lineDist(vec2 p, vec2 a, vec2 b) {
-  vec2 v = b - a;
-  return length(p - a - v * sat(dot(p - a, v) / dot(v, v)));
-}
-
-float roundLine(vec2 p, vec2 a, vec2 b, float r) { return mask(lineDist(p, a, b) - r); }
-float ellipse(vec2 p, vec2 r) { return mask(oval(p, r)); }
 float disc(vec2 p, float r) { return mask(length(p) - r); }
 
 vec3 hash33(vec3 p) {
@@ -37,29 +30,51 @@ vec3 hash33(vec3 p) {
   return fract((p.xxy + p.yxx) * p.zyx);
 }
 
-// Soft 3D cellular plush strand density (attached to vRest so fur squishes with the toy!)
-vec2 plushStrand(vec3 p, float scale) {
+// Fast 3D smooth value noise for natural plush fur clumping & subtle color variation
+float noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3. - 2. * f);
+  float n000 = hash33(i + vec3(0., 0., 0.)).x;
+  float n100 = hash33(i + vec3(1., 0., 0.)).x;
+  float n010 = hash33(i + vec3(0., 1., 0.)).x;
+  float n110 = hash33(i + vec3(1., 1., 0.)).x;
+  float n001 = hash33(i + vec3(0., 0., 1.)).x;
+  float n101 = hash33(i + vec3(1., 0., 1.)).x;
+  float n011 = hash33(i + vec3(0., 1., 1.)).x;
+  float n111 = hash33(i + vec3(1., 1., 1.)).x;
+  float nx00 = mix(n000, n100, f.x);
+  float nx10 = mix(n010, n110, f.x);
+  float nx01 = mix(n001, n101, f.x);
+  float nx11 = mix(n011, n111, f.x);
+  return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+}
+
+// Fast staggered BCC 3D fine silky fiber strand evaluation (2 taps = 13x faster + ultra-fine detail!)
+vec3 evalFiber(vec3 p, float scale, float clumpMod) {
   vec3 gp = p * scale;
-  vec3 id = floor(gp);
-  vec3 f = fract(gp);
-  float minD = 1.5;
-  float strandH = 0.;
-  for (int dz = -1; dz <= 1; dz++) {
-    for (int dy = -1; dy <= 1; dy++) {
-      for (int dx = -1; dx <= 1; dx++) {
-        vec3 off = vec3(float(dx), float(dy), float(dz));
-        vec3 rnd = hash33(id + off);
-        vec3 center = off + .18 + .64 * rnd;
-        vec3 diff = f - center;
-        float d = dot(diff, diff);
-        if (d < minD) {
-          minD = d;
-          strandH = .38 + .62 * rnd.z;
-        }
-      }
-    }
-  }
-  return vec2(sqrt(minD), strandH);
+
+  // Lattice A
+  vec3 idA = floor(gp);
+  vec3 fA = fract(gp) - .5;
+  vec3 rA = hash33(idA);
+  float dA = length(fA - (rA - .5) * .48);
+  float hA = (.20 + .80 * rA.z) * clumpMod;
+
+  // Staggered Lattice B (eliminates grid regularity & doubles perceived silk density)
+  vec3 gpB = gp + .5;
+  vec3 idB = floor(gpB);
+  vec3 fB = fract(gpB) - .5;
+  vec3 rB = hash33(idB + 17.3);
+  float dB = length(fB - (rB - .5) * .48);
+  float hB = (.20 + .80 * rB.z) * clumpMod;
+
+  // Pick the fiber with stronger coverage at this shell height
+  float rad = mix(.48, .13, pow(shellFrac, .85));
+  float aA = (1. - smoothstep(rad * .45, rad, dA)) * smoothstep(shellFrac - .10, shellFrac + .14, hA);
+  float aB = (1. - smoothstep(rad * .45, rad, dB)) * smoothstep(shellFrac - .10, shellFrac + .14, hB);
+  float tint = aA >= aB ? rA.x : rB.x;
+  return vec3(max(aA, aB), max(hA, hB), tint);
 }
 
 vec3 shellColor(vec3 c, vec3 p, vec3 u) {
@@ -114,21 +129,20 @@ vec3 shellColor(vec3 c, vec3 p, vec3 u) {
 }
 
 void main() {
-  // Trim fur over front facial features so glossy safety-eyes & cute smiles stay 100% crisp!
+  // Trim fur cleanly around glossy safety-eyes, mouths & city shirt badges
   if (paint == 1 && vRest.z > .30) {
     if (modelId == 17) {
       vec2 fc = vRest.xy - vec2(-.68, 1.24);
       if (length(fc / vec2(.46, .42)) < 1.) discard;
     } else if (modelId == 100) {
-      // Keep Garlic Bird's close-set black bead eyes, tiny beak & lower belly 「武汉」 badge crisp!
       vec2 q = vec2(abs(vRest.x), vRest.y);
-      if (length((q - eye.xy) / (eye.z * 1.45)) < 1.) discard;
-      if (length((vRest.xy - vec2(0., 1.18)) / vec2(.18, .12)) < 1.) discard;
+      if (length((q - eye.xy) / (eye.z * 1.35)) < 1.) discard;
+      if (length((vRest.xy - vec2(0., 1.18)) / vec2(.16, .11)) < 1.) discard;
       if (vRest.y > .26 && vRest.y < .86 && abs(vRest.x) < .52 && vRest.z > .48) discard;
     } else {
       vec2 q = vec2(abs(vRest.x), vRest.y);
-      float eyeDist = length((q - eye.xy) / (eye.z * 1.38));
-      float mouthDist = length((vRest.xy - vec2(0., eye.y - .22)) / vec2(.28, .22));
+      float eyeDist = length((q - eye.xy) / (eye.z * 1.32));
+      float mouthDist = length((vRest.xy - vec2(0., eye.y - .22)) / vec2(.26, .20));
       if (eyeDist < 1. || mouthDist < 1.) discard;
     }
   }
@@ -136,48 +150,65 @@ void main() {
     vec2 fc = vRest.xy - vec2(.58, 1.56);
     if (length(fc / vec2(.50, .46)) < 1.) discard;
   }
-  // Keep city shirt printed badge crisp and unobstructed by outer fur shells
   if (paint == 20 && hasCityBadge > .5 && vUnit.z > .25) {
     vec2 bUv = vec2(vUnit.x / 1.18 + .5, vUnit.y / .94 + .48);
     if (bUv.x > .08 && bUv.x < .92 && bUv.y > .12 && bUv.y < .88) discard;
   }
 
   vec3 n = normalize(vN);
-  float density = paint == 20 ? 34. : 27.;
-  vec2 st = plushStrand(vRest, density);
-  float dist = st.x;
-  float strandH = st.y;
 
-  // Taper soft downy tufts toward tips
-  float radius = mix(.56, .16, shellFrac);
-  float tipFade = smoothstep(shellFrac - .16, shellFrac + .18, strandH);
-  float radial = 1. - smoothstep(radius - .16, radius + .12, dist);
-  float alpha = radial * tipFade * mix(.92, .68, shellFrac);
+  // Macro plush clump field warps fine hair coordinates so neighboring fibers lean together in soft tufts!
+  float clump = noise3(vRest * 10.5);
+  float clump2 = noise3(vRest * 19.0 + 4.7);
+  vec3 combWarp = vec3(
+    (clump - .5) * .055,
+    (clump2 - .5) * .045 - .022 * shellFrac,
+    (vClump - .5) * .045
+  );
+  vec3 furPos = vRest + combWarp;
 
-  // Boost silhouette fluffiness at grazing angles
-  float rim = pow(1. - sat(abs(n.z)), 1.35);
-  alpha = sat(alpha * (1. + rim * .38));
-  if (alpha < .06) discard;
+  // Fine silky individual hair fibers (scale 74) + secondary under-down fluff (scale 44)
+  float baseScale = paint == 20 ? 82. : 72.;
+  float clumpHeight = .76 + .36 * clump;
+  vec3 fine = evalFiber(furPos, baseScale, clumpHeight);
+  vec3 down = evalFiber(furPos * 1.0 + vec3(2.3, 1.7, .9), baseScale * .58, clumpHeight * .82);
+
+  float density = max(fine.x, down.x * (1. - shellFrac * .55));
+  float rim = pow(1. - sat(abs(n.z)), 1.25);
+
+  // Silky dense plush opacity: lush near roots, feathery soft wispy tips at silhouette
+  float alpha = density * mix(.96, .78, shellFrac) * (1. + rim * .34);
+  if (alpha < .05) discard;
 
   vec3 albedo = shellColor(baseColor, vRest, vUnit);
 
-  // Soft plush wool lighting (diffuse wrap + root-to-tip AO + downy rim glow)
+  // Natural per-strand & per-clump tonal richness (like real dyed plush faux-fur!)
+  float strandTone = mix(.92, 1.07, fine.z) * mix(.93, 1.06, clump);
+  albedo = clamp(albedo * strandTone, 0., 1.);
+
+  // Soft studio lightbox fur illumination
   float key = dot(n, normalize(vec3(-.66, .84, .68)));
-  float light = smoothstep(-.95, 1.05, key);
-  vec3 shadow = vec3(.78, .66, .74);
-  vec3 c = albedo * mix(shadow, vec3(1.03, 1.02, 1.01), light);
+  float light = smoothstep(-.98, 1.04, key);
+  vec3 shadow = mix(vec3(.74, .64, .71), albedo * .72 + vec3(.14, .11, .14), .45);
+  vec3 c = albedo * mix(shadow, vec3(1.04, 1.03, 1.01), light);
 
-  // Root-to-tip self-shadowing makes tufts look deeply 3D & fluffy!
-  float depthShade = mix(.78, 1.08, shellFrac);
-  c *= depthShade;
+  // Deep root-to-tip self-shadowing (the secret to realistic 3D plush depth!)
+  float rootAO = mix(.66, 1.09, pow(shellFrac, .68));
+  c *= rootAO;
 
-  // Warm downy backlit peach-fuzz halo along outer edges
-  vec3 fuzzGlow = mix(albedo, vec3(1., .985, .96), .58);
-  c += fuzzGlow * rim * (.22 + .18 * light) * (.55 + .45 * shellFrac);
+  // Soft silky anisotropic sheen across combed tufts
+  vec3 halfV = normalize(vec3(-.38, .62, 1.02));
+  float fiberSheen = pow(1. - abs(dot(n, halfV) - .28), 6.) * smoothstep(.2, .95, shellFrac);
+  vec3 sheenCol = mix(albedo, vec3(1., .99, .97), .65);
+  c += sheenCol * fiberSheen * .11;
 
-  // Subtle floor & inter-part AO
+  // Luminous downy backlit halo along outer silhouette edges (matches real plush photography!)
+  vec3 rimGlow = mix(albedo, vec3(1., .99, .96), .64);
+  c += rimGlow * rim * (.24 + .22 * light) * smoothstep(.1, 1., shellFrac);
+
+  // Inter-part & tabletop AO
   float aos = vAO * (1. - .12 * exp(-max(0., vWorld.y) * 9.5));
-  c *= mix(vec3(.34, .22, .32), vec3(1.), aos);
+  c *= mix(vec3(.32, .22, .30), vec3(1.), aos);
 
-  gl_FragColor = vec4(c, alpha);
+  gl_FragColor = vec4(c, sat(alpha));
 }

@@ -219,7 +219,9 @@ function togglePlushMode(): void {
   requestRender();
 }
 
-const FUR_SHELL_FRACS = [0.2, 0.4, 0.6, 0.8, 1.0] as const;
+const FUR_SHELL_FRACS = Array.from({ length: 14 }, (_, idx) =>
+  Number(Math.pow((idx + 1) / 14, 1.12).toFixed(4)),
+);
 
 function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
   const cached = instanceCache.get(spec.modelId);

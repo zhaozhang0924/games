@@ -643,14 +643,17 @@ void main() {
   vec3 n = normalize(vN);
   vec3 albedo = colorize(baseColor, vRest, vUnit);
 
-  // Soft 3D micro-fleece nap modulation when in plush (毛绒绒) mode
-  float fleeceGrain = 0.;
+  // Rich combed micro-fur undercoat when in plush (毛绒绒) mode
   if (plush > .5) {
-    vec3 fp = vRest * 32.;
-    float f1 = sin(fp.x * 1.3 + sin(fp.y * 1.7 + fp.z)) * cos(fp.y * 1.4 - cos(fp.z * 1.5));
-    float f2 = fract(sin(dot(floor(vRest * 56.), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    fleeceGrain = (f1 * .5 + (f2 - .5)) * .065;
-    albedo = clamp(albedo * (1. + fleeceGrain), 0., 1.);
+    vec3 fp = vRest * 62.;
+    float clumpU = sin(vRest.x * 11. + sin(vRest.y * 13. + vRest.z * 9.)) * cos(vRest.y * 12. - vRest.z * 10.);
+    // Directional combed silky streaks (anisotropic vertical/tuft grain)
+    vec3 streakP = vec3(fp.x * 1.45 + clumpU * 1.8, fp.y * .48, fp.z * 1.45);
+    float s1 = fract(sin(dot(floor(streakP), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float s2 = fract(sin(dot(floor(streakP + .5), vec3(39.346, 11.135, 83.155))) * 43758.5453);
+    float fineNap = ((s1 + s2) * .5 - .5) * .13;
+    float tuftShade = clumpU * .045;
+    albedo = clamp(albedo * (1. + fineNap + tuftShade), 0., 1.);
   }
 
   float key = dot(n, normalize(vec3(-.66, .84, .68)));
