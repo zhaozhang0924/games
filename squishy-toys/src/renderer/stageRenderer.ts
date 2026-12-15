@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { DECOR_SPECS } from '../config/decor';
 import { CAMERA_ELEVATION } from '../config/physics';
 import type { ToySpec } from '../config/toys';
-import { createCharmShape, createSuperellipsoid, type ToyPart } from '../geometry/primitives';
-import { createToyMaterialFactory, type ToyUniformParams } from '../materials/toyMaterial';
+import type { ToyPart } from '../geometry/primitives';
+import type { ToyUniformParams } from '../materials/toyMaterial';
 import type { SquishyRig } from '../physics/squishyRig';
 import floorFrag from '../shaders/floor.frag.glsl?raw';
 import shadowBlurFrag from '../shaders/shadowBlur.frag.glsl?raw';
@@ -34,9 +33,7 @@ export class StageRenderer {
   private readonly floorUniforms: {
     res: { value: THREE.Vector2 };
     contact: { value: THREE.Texture };
-    marks: { value: THREE.Vector4[] };
   };
-  private readonly props: THREE.Mesh[];
 
   width = 1;
   height = 1;
@@ -87,7 +84,6 @@ export class StageRenderer {
     this.floorUniforms = {
       res: { value: new THREE.Vector2() },
       contact: { value: this.rtA.texture },
-      marks: { value: DECOR_SPECS.map(() => new THREE.Vector4(0, 0, 0, 0)) },
     };
 
     const floor = new THREE.Mesh(
@@ -103,21 +99,6 @@ export class StageRenderer {
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.002;
     this.decor.add(floor);
-
-    const decorMaterialFactory = createToyMaterialFactory(0, 0);
-    this.props = DECOR_SPECS.map((spec) => {
-      const geometry =
-        spec.kind === 'dot'
-          ? createSuperellipsoid([0, 0, 0], [1, 1, 1], { segments: 26, bands: 19 })
-          : createCharmShape(spec.kind, [0, 0, 0], 1, [-0.87, 0.06, spec.roll]);
-      geometry.setAttribute(
-        'ao',
-        new THREE.BufferAttribute(new Float32Array(geometry.attributes.unit.count).fill(1), 1),
-      );
-      const mesh = new THREE.Mesh(geometry, decorMaterialFactory.make(spec.color));
-      this.decor.add(mesh);
-      return mesh;
-    });
   }
 
   renderThumbnail(targetCanvas: HTMLCanvasElement, toy: ToyInstance): void {
@@ -194,48 +175,6 @@ export class StageRenderer {
     }
 
     this.setCamera(width, height, this.scale, this.baseline);
-
-    this.props.forEach((mesh, idx) => {
-      const spec = DECOR_SPECS[idx];
-      let u = spec.u;
-      let v = spec.v;
-      const isNarrow = width / height < 1.16;
-
-      if (isNarrow) {
-        u = u < 0.5 ? u * 0.64 : 1 - (1 - u) * 0.64;
-        v = v < 0.5 ? v * 0.69 + 0.02 : v * 0.49 + 0.382;
-        if (height < 716 && width < 750) {
-          v = v > 0.5 ? 0.56 : v * 0.94;
-        }
-      }
-
-      const pixelSize = Math.min(height, width * 0.99) * spec.size;
-      const worldSize = pixelSize / this.scale;
-      const mark = this.floorUniforms.marks.value[idx];
-
-      mesh.visible =
-        (width > height * 1.2 || idx < 4 || idx === 5) &&
-        !(height < 716 && width < 750 && isNarrow && idx >= 2);
-
-      if (!mesh.visible) {
-        mark.w = 0;
-        return;
-      }
-
-      mesh.scale.setScalar(worldSize);
-      const propY = spec.kind === 'dot' ? worldSize : worldSize * 0.67;
-      const propZ =
-        ((v * height - this.baseline) / this.scale + propY * Math.cos(CAMERA_ELEVATION)) /
-        Math.sin(CAMERA_ELEVATION);
-
-      mesh.position.set(((u - 0.5) * width) / this.scale, propY, propZ);
-      mark.set(
-        (width * u + pixelSize * 0.147) * dpr,
-        (height - height * v - pixelSize * 0.314) * dpr,
-        1.37 * pixelSize * dpr,
-        0.89,
-      );
-    });
   }
 
   contain(toy: ToyInstance): void {
