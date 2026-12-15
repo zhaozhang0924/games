@@ -96,6 +96,8 @@ export class StageRenderer {
         vertexShader: shadowCaptureVert,
         fragmentShader: floorFrag,
         uniforms: this.floorUniforms,
+        transparent: true,
+        depthWrite: false,
       }),
     );
     floor.rotation.x = -Math.PI / 2;
@@ -309,6 +311,7 @@ export class StageRenderer {
     if (updateShadow) {
       this.renderShadow(toy.scene);
     }
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.clear();
     this.renderer.render(this.decor, this.camera);
     this.renderer.render(toy.scene, this.camera);

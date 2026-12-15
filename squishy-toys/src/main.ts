@@ -1,6 +1,7 @@
 import './styles/main.css';
 import * as THREE from 'three';
 import { SoundEngine } from './audio/soundEngine';
+import { getCityScenicInfo } from './config/cityLandmarks';
 import { CAMERA_ELEVATION, FEEL_MODES } from './config/physics';
 import {
   CITY_TOY_SPECS,
@@ -10,6 +11,7 @@ import {
   type ToySpec,
 } from './config/toys';
 import { ParticleCanvas } from './fx/particleCanvas';
+import { ScenicBackdrop } from './fx/scenicBackdrop';
 import { buildToyParts } from './geometry/toyBuilder';
 import { createToyMaterialFactory, getToyFurLength } from './materials/toyMaterial';
 import { SquishyRig, type ContactId } from './physics/squishyRig';
@@ -36,10 +38,13 @@ interface ActivePointer {
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const nowSec = (): number => performance.now() / 1000;
 
+const backdropCanvas = byId<HTMLCanvasElement>('backdrop');
 const gameCanvas = byId<HTMLCanvasElement>('game');
 const fxCanvas = byId<HTMLCanvasElement>('fx');
 const stageEl = byId<HTMLDivElement>('stage');
 const noticeEl = byId<HTMLDivElement>('notice');
+const scenicPillBtn = byId<HTMLButtonElement>('scenicPill');
+const scenicTextEl = byId<HTMLSpanElement>('scenicText');
 const bubbleEl = byId<HTMLDivElement>('bubble');
 const tallyEl = byId<HTMLDivElement>('tally');
 const countEl = byId<HTMLElement>('count');
@@ -59,6 +64,7 @@ const resetBtn = byId<HTMLButtonElement>('reset');
 const moveHintEl = byId<HTMLElement>('moveHint');
 const quotaBtn = byId<HTMLButtonElement>('quotaBtn');
 const quotaTextEl = byId<HTMLSpanElement>('quotaText');
+const mapBtn = byId<HTMLButtonElement>('mapBtn');
 const rankBtn = byId<HTMLButtonElement>('rankBtn');
 const authBtn = byId<HTMLButtonElement>('authBtn');
 const authLabelEl = byId<HTMLSpanElement>('authLabel');
@@ -71,6 +77,8 @@ let plushEnabled = readStorage('plush', 'on') !== 'off';
 let squeezeCount = readIntStorage('count', 0, 1e9);
 const sound = new SoundEngine(readStorage('sound', 'on') === 'on');
 const fx = new ParticleCanvas(fxCanvas, reducedMotion);
+const backdrop = new ScenicBackdrop(backdropCanvas, reducedMotion);
+let currentSpotIndex = 0;
 
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -320,7 +328,20 @@ function switchPlaza(category: ToyCategory, targetModelId?: number, animate = tr
   requestAnimationFrame(syncTrayArrows);
 }
 
-function selectToyByModelId(modelId: number): void {
+function syncScenicBackdrop(spotIndex = 0): void {
+  const scenic = getCityScenicInfo(currentToy.spec.modelId);
+  currentSpotIndex = spotIndex;
+  backdrop.setScene(scenic, spotIndex);
+  if (scenic) {
+    const spot = scenic.spots[spotIndex] ?? scenic.spots[0];
+    scenicTextEl.textContent = `${scenic.city} · ${spot.name}`;
+    scenicPillBtn.hidden = false;
+  } else {
+    scenicPillBtn.hidden = true;
+  }
+}
+
+function selectToyByModelId(modelId: number, spotIndex = 0): void {
   const spec = TOY_SPECS.find((s) => s.modelId === modelId);
   if (!spec) return;
   if (spec.category !== activePlaza) {
@@ -329,6 +350,7 @@ function selectToyByModelId(modelId: number): void {
     const idx = plazaSpecs.findIndex((s) => s.modelId === modelId);
     if (idx >= 0) selectToy(idx, true);
   }
+  syncScenicBackdrop(spotIndex);
 }
 
 function selectToy(index: number, animate = true): void {
@@ -368,6 +390,7 @@ function selectToy(index: number, animate = true): void {
 
   if (animate) showNotice(currentToy.spec.name);
   writeStorage(`toy.${activePlaza}`, index);
+  syncScenicBackdrop(0);
   stage.resize(currentToy, stageEl.getBoundingClientRect());
   requestRender();
 }
@@ -375,6 +398,7 @@ function selectToy(index: number, animate = true): void {
 function handleResize(): void {
   releaseAllPointers();
   stage.resize(currentToy, stageEl.getBoundingClientRect());
+  backdrop.resize();
   fx.resize();
   syncTrayArrows();
   requestRender();
@@ -805,6 +829,12 @@ function bindEvents(): void {
     sound.tap();
     modals.openRewardAdModal(getQuotaSnapshot().remaining === 0, currentToy.spec.modelId);
   });
+  mapBtn.addEventListener('click', () => {
+    modals.openCityMapModal(currentToy.spec.modelId, currentSpotIndex);
+  });
+  scenicPillBtn.addEventListener('click', () => {
+    modals.openCityMapModal(currentToy.spec.modelId, currentSpotIndex);
+  });
   rankBtn.addEventListener('click', () => {
     modals.openLeaderboardModal(currentToy.spec.modelId);
   });
@@ -875,6 +905,13 @@ try {
   stage = new StageRenderer(gameCanvas);
   modals = new ModalController(modalRoot, {
     onSelectModelId: selectToyByModelId,
+    onSelectScenicSpot: (modelId, spotIndex) => {
+      if (currentToy.spec.modelId === modelId) {
+        syncScenicBackdrop(spotIndex);
+      } else {
+        selectToyByModelId(modelId, spotIndex);
+      }
+    },
     onQuotaChanged: syncQuotaUi,
     onAuthChanged: syncAuthUi,
     onNotice: showNotice,
@@ -888,9 +925,18 @@ try {
   syncPlushUi();
   syncSoundUi();
   selectMode(modeIndex);
+  backdrop.resize();
   fx.resize();
   switchPlaza(activePlaza, undefined, false);
   blinkTimer = setTimeout(requestRender, 3500);
+  // Gentle low-power ambient animation for drifting petals, snow, lanterns & clouds
+  if (!reducedMotion.matches) {
+    setInterval(() => {
+      if (!document.hidden) {
+        backdrop.draw(nowSec());
+      }
+    }, 40);
+  }
 } catch (err) {
   console.error(err);
   noticeEl.textContent = '请用开启了硬件加速、支持 WebGL 2 的浏览器打开';

@@ -67,9 +67,13 @@
         <symbol id="close-icon" viewBox="0 0 24 24">
           <path d="m6 6 12 12M18 6 6 18" />
         </symbol>
+        <symbol id="map-icon" viewBox="0 0 24 24">
+          <path d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Z M9 3v15 M15 6v15" />
+        </symbol>
       </defs>
     </svg>
     <main>
+      <canvas id="backdrop" aria-hidden="true"></canvas>
       <canvas
         id="game"
         tabindex="0"
@@ -130,6 +134,9 @@
           <div id="tally" class="ceramic" title="累计揉捏次数" aria-label="累计揉捏 0 次">
             <svg class="icon"><use href="#heart" /></svg><strong id="count">0</strong>
           </div>
+          <button id="mapBtn" class="ceramic circle" aria-label="城市地图" title="全国 37 城 & 景点地图">
+            <svg class="icon"><use href="#map-icon" /></svg>
+          </button>
           <button id="rankBtn" class="ceramic circle" aria-label="排行榜" title="全国城市榜 & 公仔榜">
             <svg class="icon"><use href="#trophy" /></svg>
           </button>
@@ -161,6 +168,11 @@
           🧸 通用广场
         </button>
       </nav>
+      <button id="scenicPill" class="ceramic scenic-pill" hidden title="点击查看当前城市景点地图与全国城市地图">
+        <span class="scenic-pin-ic">📍</span>
+        <span id="scenicText">武汉 · 黄鹤楼</span>
+        <span class="scenic-more">地图 ▸</span>
+      </button>
       <div id="bubble" class="ceramic dialect-bubble" role="status" hidden></div>
       <footer>
         <div class="material">

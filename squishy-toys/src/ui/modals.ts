@@ -1,3 +1,4 @@
+import { CITY_SCENIC_MAP, getCityScenicInfo } from '../config/cityLandmarks';
 import { CITY_TOY_SPECS, TOY_SPECS, getToySpecByModelId } from '../config/toys';
 import { isNativeAdMobAvailable, showNativeRewardedAd } from '../services/ads';
 import {
@@ -23,7 +24,8 @@ import {
 } from '../services/quota';
 
 export interface ModalCallbacks {
-  onSelectModelId(modelId: number): void;
+  onSelectModelId(modelId: number, spotIndex?: number): void;
+  onSelectScenicSpot(modelId: number, spotIndex: number): void;
   onQuotaChanged(): void;
   onAuthChanged(): void;
   onNotice(msg: string): void;
@@ -116,6 +118,191 @@ export class ModalController {
       this.close();
     });
     return this.root.querySelector<HTMLElement>('.modal-body')!;
+  }
+
+  openCityMapModal(initialModelId: number, initialSpotIndex = 0): void {
+    this.cb.onTapSound();
+    let activeView: 'city' | 'china' = getCityScenicInfo(initialModelId) ? 'city' : 'china';
+    let focusModelId = getCityScenicInfo(initialModelId) ? initialModelId : 100;
+    let activeSpot = initialSpotIndex;
+    let activeRegion = '全部';
+
+    const regions = ['全部', '直辖市', '港澳台', '华中', '华东', '华南', '西南', '西北', '华北', '东北'];
+
+    const render = (): void => {
+      const info = getCityScenicInfo(focusModelId) ?? CITY_SCENIC_MAP[100];
+      const spot = info.spots[activeSpot] ?? info.spots[0];
+
+      const body = this.renderShell(
+        activeView === 'city' ? `${info.city} · 景点打卡地图` : '全国 37 城文旅地图',
+        `
+          <div class="rank-tabs" style="grid-template-columns:1fr 1fr" role="tablist">
+            <button type="button" class="tab-btn ${activeView === 'city' ? 'active' : ''}" data-view="city">📍 ${escapeHtml(info.city)}景点地图</button>
+            <button type="button" class="tab-btn ${activeView === 'china' ? 'active' : ''}" data-view="china">🗺️ 全国 37 城地图</button>
+          </div>
+          <div id="mapBody"></div>
+        `,
+      );
+
+      body.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.cb.onTapSound();
+          activeView = btn.dataset.view as 'city' | 'china';
+          render();
+        });
+      });
+
+      const container = body.querySelector<HTMLDivElement>('#mapBody')!;
+
+      if (activeView === 'city') {
+        const routePoints = info.spots.map((s) => `${s.x},${s.y}`).join(' ');
+        container.innerHTML = `
+          <div class="city-map-stage" style="background:linear-gradient(160deg,${info.sky[0]} 0%,${info.sky[1]} 52%,${info.terrace[0]} 100%)">
+            <svg class="city-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-4,76 Q28,58 55,68 T104,54" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M-4,76 Q28,58 55,68 T104,54" fill="none" stroke="${info.accent}33" stroke-width="3" stroke-linecap="round"/>
+              <polyline points="${routePoints}" fill="none" stroke="${info.accent}" stroke-width="1.3" stroke-dasharray="2.4 2" opacity="0.8"/>
+            </svg>
+            <div class="map-subtitle-pill">${escapeHtml(info.subtitle)}</div>
+            ${info.spots
+              .map(
+                (s, idx) => `
+              <button
+                type="button"
+                class="spot-pin ${idx === activeSpot ? 'active' : ''}"
+                style="left:${s.x}%;top:${s.y}%;--pin-col:${info.accent}"
+                data-spot-idx="${idx}"
+              >
+                <span class="pin-dot">${idx + 1}</span>
+                <span class="pin-label">${escapeHtml(s.name)}</span>
+              </button>
+            `,
+              )
+              .join('')}
+          </div>
+          <div class="spot-detail-card">
+            <div class="spot-detail-head">
+              <strong>${escapeHtml(spot.name)}</strong>
+              <span class="spot-tag" style="background:${info.accent}1f;color:${info.accent}">${escapeHtml(spot.tag)}</span>
+            </div>
+            <p>${escapeHtml(spot.desc)}</p>
+          </div>
+          <div class="spot-chips">
+            ${info.spots
+              .map(
+                (s, idx) => `
+              <button type="button" class="filter-chip ${idx === activeSpot ? 'active' : ''}" data-spot-idx="${idx}">
+                ${idx + 1}. ${escapeHtml(s.name)}
+              </button>
+            `,
+              )
+              .join('')}
+          </div>
+          <button type="button" id="enterCityPlayBtn" class="btn-primary" style="margin-top:10px">
+            在「${escapeHtml(spot.name)}」揉捏 ${escapeHtml(getToySpecByModelId(info.modelId).name)}
+          </button>
+        `;
+
+        container.querySelectorAll<HTMLButtonElement>('[data-spot-idx]').forEach((el) => {
+          el.addEventListener('click', () => {
+            this.cb.onTapSound();
+            activeSpot = Number(el.dataset.spotIdx);
+            this.cb.onSelectScenicSpot(info.modelId, activeSpot);
+            render();
+          });
+        });
+
+        container.querySelector('#enterCityPlayBtn')?.addEventListener('click', () => {
+          this.cb.onSelectModelId(info.modelId, activeSpot);
+          this.close();
+        });
+      } else {
+        const allCities = CITY_TOY_SPECS.map((spec) => ({
+          spec,
+          scenic: CITY_SCENIC_MAP[spec.modelId],
+        })).filter((item) => item.scenic);
+
+        const filtered =
+          activeRegion === '全部'
+            ? allCities
+            : allCities.filter((item) => item.scenic.region === activeRegion);
+
+        container.innerHTML = `
+          <div class="china-map-board">
+            <svg class="china-silhouette" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path
+                d="M14,22 L28,16 L45,22 L62,18 L78,10 L92,16 L88,30 L80,38 L85,48 L88,62 L84,74 L74,84 L62,88 L50,82 L38,76 L22,68 L12,52 L10,34 Z"
+                fill="rgba(108, 123, 255, 0.10)"
+                stroke="rgba(108, 123, 255, 0.28)"
+                stroke-width="0.9"
+                stroke-linejoin="round"
+              />
+              <ellipse cx="83" cy="77" rx="2.6" ry="4.8" fill="rgba(108, 123, 255, 0.14)" stroke="rgba(108, 123, 255, 0.3)" stroke-width="0.6" />
+              <ellipse cx="64" cy="88" rx="3.2" ry="2.2" fill="rgba(108, 123, 255, 0.14)" stroke="rgba(108, 123, 255, 0.3)" stroke-width="0.6" />
+            </svg>
+            ${filtered
+              .map(({ spec, scenic }) => {
+                const isCur = spec.modelId === focusModelId;
+                return `
+                  <button
+                    type="button"
+                    class="china-pin ${isCur ? 'active' : ''}"
+                    style="left:${scenic.mapX}%;top:${scenic.mapY}%;--pin-col:${scenic.accent}"
+                    data-city-mid="${spec.modelId}"
+                    title="${escapeHtml(spec.name)} · ${escapeHtml(scenic.spots[0].name)}"
+                  >
+                    <span class="china-dot"></span>
+                    <span class="china-name">${escapeHtml(scenic.city)}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          <div class="toy-filter" id="regionFilter">
+            ${regions
+              .map(
+                (reg) => `
+              <button type="button" class="filter-chip ${reg === activeRegion ? 'active' : ''}" data-reg="${reg}">${reg}</button>
+            `,
+              )
+              .join('')}
+          </div>
+          <div class="city-quick-grid">
+            ${filtered
+              .map(
+                ({ spec, scenic }) => `
+              <button type="button" class="city-quick-card ${spec.modelId === focusModelId ? 'active' : ''}" data-city-mid="${spec.modelId}">
+                <strong>${escapeHtml(scenic.city)}</strong>
+                <small>${escapeHtml(scenic.spots[0].name)}</small>
+              </button>
+            `,
+              )
+              .join('')}
+          </div>
+        `;
+
+        container.querySelectorAll<HTMLButtonElement>('[data-reg]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.cb.onTapSound();
+            activeRegion = btn.dataset.reg!;
+            render();
+          });
+        });
+
+        container.querySelectorAll<HTMLButtonElement>('[data-city-mid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mId = Number(btn.dataset.cityMid);
+            focusModelId = mId;
+            activeSpot = 0;
+            activeView = 'city';
+            this.cb.onSelectModelId(mId, 0);
+            render();
+          });
+        });
+      }
+    };
+
+    render();
   }
 
   openAuthModal(): void {
