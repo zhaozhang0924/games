@@ -48,4 +48,12 @@ export const TOY_SPECS: readonly ToySpec[] = [
     size: [3.73, 2.85],
     pitch: 383,
   },
+  {
+    name: '甜心少女',
+    body: '#ffe4d4',
+    accent: '#ff7599',
+    eye: [0.31, 2.15, 0.102],
+    size: [3.15, 3.32],
+    pitch: 462,
+  },
 ];

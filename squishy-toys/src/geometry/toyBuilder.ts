@@ -227,6 +227,173 @@ export function buildToyParts(modelId: number): ToyPart[] {
       8,
       [0.86, 2.15, 0.5, 0.302, 0.278, 0.154, 0.21],
     );
+  } else if (modelId === 5) {
+    // 甜心少女 (Sweetheart Anime Figurine - stylized clothed curvy silhouette)
+    // Soft flared pastel skirt base resting flat on the stage
+    addEllipsoid([0, 0.34, 0.0], [1.02, 0.35, 0.88], '#ff9bb5', 0, {
+      power: 0.88,
+      top: 1.05,
+      taper: 0.28,
+      segments: 96,
+      bands: 44,
+      ao: 0.22,
+    });
+    // Waist ribbon belt
+    addEllipsoid([0, 0.65, 0.02], [0.68, 0.14, 0.56], accent, 0, {
+      power: 0.9,
+      segments: 56,
+      bands: 24,
+      ao: 0.14,
+    });
+    // Fitted cream knit upper torso with subtle V-neck skin transition
+    addEllipsoid([0, 1.06, -0.02], [0.68, 0.52, 0.54], '#fff8f2', 9, {
+      power: 0.94,
+      taper: -0.14,
+      segments: 96,
+      bands: 56,
+      ao: 0.2,
+    });
+    // Prominent curvy bust in matching soft knit top
+    mirror((side) => {
+      addEllipsoid([side * 0.35, 1.15, 0.44], [0.42, 0.39, 0.43], '#fff8f2', 10, {
+        power: 0.94,
+        top: 0.92,
+        rot: [0.18, side * 0.22, -side * 0.08],
+        segments: 72,
+        bands: 48,
+        ao: 0.16,
+      });
+    });
+    // Knit sleeves & cute rounded hands
+    mirror((side) => {
+      addEllipsoid([side * 0.84, 1.18, 0.02], [0.24, 0.44, 0.24], '#fff8f2', 10, {
+        rot: [0.16, 0, side * 0.26],
+        power: 0.94,
+        segments: 44,
+        bands: 30,
+        ao: 0.14,
+      });
+      addEllipsoid([side * 0.86, 0.72, 0.34], [0.2, 0.36, 0.21], '#fff8f2', 10, {
+        rot: [-0.62, side * 0.25, -side * 0.38],
+        power: 0.95,
+        segments: 40,
+        bands: 26,
+        ao: 0.12,
+      });
+      addEllipsoid([side * 0.64, 0.56, 0.64], [0.16, 0.14, 0.18], body, 0, {
+        power: 0.92,
+        segments: 32,
+        bands: 22,
+        ao: 0.1,
+      });
+    });
+    // Delicate pearl necklace pendant
+    addEllipsoid([0, 1.44, 0.54], [0.065, 0.065, 0.05], '#ffdf77', 0, {
+      segments: 20,
+      bands: 14,
+      ao: 0.05,
+    });
+    // Neck
+    addEllipsoid([0, 1.6, 0.0], [0.24, 0.22, 0.23], body, 0, {
+      power: 0.95,
+      segments: 36,
+      bands: 20,
+      ao: 0.18,
+    });
+    // Expressive anime head (paint = 1 renders dynamic face, eyes, blink & blush)
+    addEllipsoid([0, 2.2, 0.06], [0.84, 0.72, 0.78], body, 1, {
+      power: 0.93,
+      top: 0.96,
+      taper: 0.06,
+      segments: 144,
+      bands: 88,
+      ao: 0.22,
+    });
+    // Ears & pearl drop earrings
+    mirror((side) => {
+      addEllipsoid([side * 0.8, 2.12, 0.02], [0.14, 0.19, 0.12], '#ffe0ce', 0, {
+        rot: [0, 0, -side * 0.14],
+        segments: 24,
+        bands: 18,
+        ao: 0.1,
+      });
+      addEllipsoid([side * 0.83, 1.91, 0.05], [0.06, 0.085, 0.06], '#fffdf7', 0, {
+        segments: 20,
+        bands: 14,
+        ao: 0.06,
+      });
+    });
+    // Hair dome & back volume
+    addEllipsoid([0, 2.34, -0.08], [0.93, 0.78, 0.86], '#5b342e', 0, {
+      power: 0.93,
+      top: 0.94,
+      taper: 0.06,
+      segments: 96,
+      bands: 56,
+      ao: 0.18,
+    });
+    addEllipsoid([0, 1.72, -0.52], [0.76, 0.62, 0.42], '#522d28', 0, {
+      taper: -0.15,
+      power: 0.92,
+      segments: 56,
+      bands: 36,
+      ao: 0.14,
+    });
+    // Flowing low side ponytail
+    pushPart(
+      createCurvedTube(
+        [
+          [0.36, 2.1, -0.68],
+          [0.76, 1.88, -0.74],
+          [1.06, 1.5, -0.64],
+          [1.18, 1.02, -0.46],
+          [1.08, 0.62, -0.32],
+        ],
+        0.29,
+      ),
+      '#5b342e',
+      0,
+    );
+    // Airy front bangs & face-framing side locks
+    addEllipsoid([0, 2.68, 0.62], [0.38, 0.25, 0.28], '#5b342e', 0, {
+      rot: [0.32, 0, 0],
+      power: 0.92,
+      segments: 44,
+      bands: 28,
+      ao: 0.12,
+    });
+    mirror((side) => {
+      addEllipsoid([side * 0.44, 2.61, 0.56], [0.36, 0.26, 0.3], '#5b342e', 0, {
+        rot: [0.24, side * 0.32, -side * 0.36],
+        power: 0.92,
+        segments: 44,
+        bands: 28,
+        ao: 0.12,
+      });
+      addEllipsoid([side * 0.74, 2.04, 0.44], [0.19, 0.52, 0.22], '#5b342e', 0, {
+        lean: -side * 0.1,
+        taper: 0.28,
+        rot: [0.08, side * 0.25, side * 0.12],
+        power: 0.92,
+        segments: 36,
+        bands: 28,
+        ao: 0.11,
+      });
+    });
+    // Pastel pink ribbon hair bow
+    mirror((side) => {
+      addEllipsoid([0.58 + side * 0.17, 2.88 + side * 0.04, 0.22], [0.19, 0.13, 0.11], accent, 0, {
+        rot: [0.1, 0.35, -0.25 + side * 0.3],
+        segments: 28,
+        bands: 20,
+        ao: 0.08,
+      });
+    });
+    addEllipsoid([0.58, 2.88, 0.25], [0.085, 0.085, 0.085], '#ff5e82', 0, {
+      segments: 20,
+      bands: 14,
+      ao: 0.05,
+    });
   }
 
   bakeAnalyticalAO(parts);

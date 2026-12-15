@@ -105,6 +105,20 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
   if (paint == 7) {
     c = mix(c, vec3(.667, .314, .121), .55 * disc(vec2(abs(u.x) - .25, u.z - .65), .061) * step(.0, u.y));
   }
+  if (paint == 9 || paint == 10) {
+    // Subtle ribbed knit texture for sweater
+    float rib = sin(p.x * 58.) * .018;
+    c += vec3(rib, rib * .9, rib * .85);
+    if (paint == 9 && p.z > .08) {
+      // Soft rounded sweetheart neckline revealing upper collarbone skin
+      float neckD = oval(vec2(p.x, p.y - 1.56), vec2(.38, .28));
+      float skinMask = mask(neckD);
+      c = mix(c, vec3(1., .894, .831), skinMask);
+      // Delicate rose trim along neckline edge
+      float trim = bell(neckD * 34.) * .35;
+      c = mix(c, vec3(1., .76, .82), trim);
+    }
+  }
   return c;
 }
 
@@ -178,6 +192,22 @@ vec3 face(vec3 c, vec3 p) {
     if (k > 0.) {
       c = mix(c, vec3(1.), ellipse(m - vec2(.123, -.175), vec2(.046, .064)) * mask(m.y + .142));
     }
+  } else if (modelId == 5) {
+    // Cute curved anime eyelashes along upper eyelid rim
+    vec2 lashP = vec2(cp.x, cp.y - (1.06 - .32 * cp.x * cp.x));
+    float lash = mask(abs(lashP.y) - .1) * mask(abs(cp.x) - 1.02) * lid;
+    c = mix(c, ink, lash * .88);
+    // Tiny cute nose dot
+    c = mix(c, vec3(.86, .58, .54), disc(m - vec2(0., -.02), .015) * .45);
+    // Sweet coral-pink smile that opens cheerfully when squished
+    vec2 sm = m - vec2(0., -.15);
+    float openH = .018 + .055 * joy;
+    float lip = ellipse(sm, vec2(.092 + .018 * joy, openH));
+    c = mix(c, vec3(.93, .42, .51), lip * (.75 + .25 * joy));
+    float innerM = ellipse(sm - vec2(0., -.01), vec2(.066, openH * .65));
+    c = mix(c, vec3(.65, .21, .28), innerM * joy * .85);
+    float smileArc = mask(abs(length(sm - vec2(0., .12)) - .145) - .013) * mask(sm.y - .015) * mask(abs(sm.x) - .102);
+    c = mix(c, vec3(.58, .24, .26), smileArc * (1. - joy * .65));
   } else {
     float o = oval(m, vec2(.124, .113 + stretch * .041));
     c = mix(c, vec3(.895, .415, .519), mask(o));

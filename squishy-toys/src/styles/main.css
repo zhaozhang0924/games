@@ -427,7 +427,7 @@ button:active,
     --foot: 158px;
     --gutter: 5vw;
     --unit: 42px;
-    --ball: clamp(52px, 15.1vw, 78px);
+    --ball: clamp(46px, 13.2vw, 70px);
   }
   h1 {
     width: min(37vw, 182px);
@@ -455,7 +455,7 @@ button:active,
     align-items: flex-start;
   }
   #tray {
-    gap: 2.9vw;
+    gap: 2.1vw;
   }
   .material,
   #reset {
@@ -558,7 +558,7 @@ button:active,
     --foot: 135px;
     --bottom: calc(env(safe-area-inset-bottom) + 175px);
     --top: calc(env(safe-area-inset-top) + 67px);
-    --ball: min(14.8vw, 60px);
+    --ball: min(13vw, 56px);
     --unit: 36px;
   }
   #hint {

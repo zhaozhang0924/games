@@ -480,7 +480,7 @@ function bindEvents(): void {
     if (e.code === 'Escape') setModeMenuOpen(false);
     if (e.code === 'KeyR' && !e.repeat) resetToy();
     if (e.code === 'KeyM' && !e.repeat) soundBtn.click();
-    if (e.key >= '1' && e.key <= '5' && e.key.length === 1 && !e.repeat) {
+    if (e.key >= '1' && e.key <= String(TOY_SPECS.length) && e.key.length === 1 && !e.repeat) {
       selectToy(Number(e.key) - 1);
     }
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
