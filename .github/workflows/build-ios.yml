@@ -50,19 +50,90 @@ jobs:
         run: |
           pod install --repo-update
 
-      - name: Build iOS IPA (App Store signed if secrets configured, else unsigned IPA)
+      - name: Build & Upload iOS IPA
         working-directory: squishy-toys/ios/App
         env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
           APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
           APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD_NUM: ${{ github.run_number }}
         run: |
-          set -e
+          set -eo pipefail
           mkdir -p "$GITHUB_WORKSPACE/release-ios"
 
-          if [ -n "$APPLE_CERT_BASE64" ] && [ -n "$APPLE_PROVISIONING_PROFILE_BASE64" ] && [ -n "$APPLE_TEAM_ID" ]; then
-            echo "Building SIGNED App Store Connect IPA..."
+          if [ -n "$APPLE_TEAM_ID" ] && [ -n "$APP_STORE_CONNECT_API_KEY_ID" ] && [ -n "$APP_STORE_CONNECT_ISSUER_ID" ] && [ -n "$APP_STORE_CONNECT_API_KEY_P8" ]; then
+            echo "=== Mode 1: App Store Connect API Key (Automatic Cloud Signing + Auto Upload) ==="
+            KEY_DIR="$RUNNER_TEMP/asc_keys"
+            mkdir -p "$KEY_DIR"
+            KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+            printf '%s\n' "$APP_STORE_CONNECT_API_KEY_P8" > "$KEY_PATH"
+            chmod 600 "$KEY_PATH"
+
+            xcodebuild \
+              -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" \
+              -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+              archive \
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+              CODE_SIGN_STYLE=Automatic \
+              CURRENT_PROJECT_VERSION="$BUILD_NUM"
+
+            # Export signed IPA artifact
+            cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+              -exportPath "$RUNNER_TEMP/export" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" \
+              -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+
+            cp "$RUNNER_TEMP/export/App.ipa" "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-appstore.ipa"
+
+            # Directly upload signed IPA to App Store Connect / TestFlight
+            mkdir -p "$HOME/.appstoreconnect/private_keys"
+            cp "$KEY_PATH" "$HOME/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+            xcrun altool --upload-app \
+              -f "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-appstore.ipa" \
+              -t ios \
+              --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+              --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+            echo "Uploaded build ${BUILD_NUM} to App Store Connect successfully!"
+
+          elif [ -n "$APPLE_CERT_BASE64" ] && [ -n "$APPLE_PROVISIONING_PROFILE_BASE64" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "=== Mode 2: Manual Distribution Certificate + Provisioning Profile ==="
             KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
             KEYCHAIN_PASS=$(openssl rand -base64 24)
             security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
@@ -92,7 +163,8 @@ jobs:
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
               CODE_SIGN_STYLE=Manual \
               CODE_SIGN_IDENTITY="Apple Distribution" \
-              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"
+              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+              CURRENT_PROJECT_VERSION="$BUILD_NUM"
 
             cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -124,8 +196,9 @@ jobs:
               -exportPath "$RUNNER_TEMP/export"
 
             cp "$RUNNER_TEMP/export/App.ipa" "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-appstore.ipa"
+
           else
-            echo "Apple Developer signing secrets not set yet; building UNSIGNED iOS IPA..."
+            echo "=== Mode 3: Unsigned iOS Verification IPA (waiting for Apple Developer secrets) ==="
             xcodebuild \
               -workspace App.xcworkspace \
               -scheme App \
@@ -161,7 +234,7 @@ jobs:
         run: |
           TAG="latest-ios"
           TITLE="想你捏 iOS IPA v1.0"
-          NOTES="自动构建的「想你捏 · 3D 城市软萌公仔」iOS 安装包（v1.0，已内置 Sign in with Apple 苹果官方登录、ATT + SKAdNetwork 广告合规、隐私清单与 1024×1024 捏脸图标）。配置 Apple 开发者签名 Secrets 后将自动产出可直接上传 App Store Connect 的签名版 IPA。"
+          NOTES="自动构建的「想你捏 · 3D 城市软萌公仔」iOS 安装包（v1.0，已内置 Sign in with Apple 苹果官方登录、ATT + SKAdNetwork 广告合规、隐私清单与 1024×1024 捏脸图标）。"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-ios/*.ipa --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
