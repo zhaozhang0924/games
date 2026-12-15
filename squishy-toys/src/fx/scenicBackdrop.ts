@@ -88,8 +88,8 @@ export class ScenicBackdrop {
     const isCity = Boolean(this.scenic);
     const horizonY = isCity
       ? this.vistaHorizonY > 80
-        ? Math.max(h * 0.28, Math.min(h * 0.44, this.vistaHorizonY))
-        : h * 0.34
+        ? Math.max(h * 0.28, Math.min(h * 0.58, this.vistaHorizonY))
+        : h * 0.56
       : h * 0.65;
     const standY =
       this.toyBaselineY > horizonY + 30
