@@ -164,7 +164,6 @@ export class ModalController {
               <polyline points="${routePoints}" fill="none" stroke="${info.accent}" stroke-width="1.3" stroke-dasharray="2.4 2" opacity="0.8"/>
             </svg>
             <div class="map-subtitle-pill">${escapeHtml(info.subtitle)}</div>
-            <div class="map-xhs-badge">📕 小红书热门机位</div>
             ${info.spots
               .map(
                 (s, idx) => `
@@ -184,10 +183,7 @@ export class ModalController {
           <div class="spot-detail-card">
             <div class="spot-detail-head">
               <strong>${escapeHtml(spot.name)}</strong>
-              <div class="spot-tags-row">
-                <span class="spot-hot-tag">📕 ${escapeHtml(spot.hotTag)}</span>
-                <span class="spot-tag" style="background:${info.accent}1f;color:${info.accent}">${escapeHtml(spot.tag)}</span>
-              </div>
+              <span class="spot-tag" style="background:${info.accent}1f;color:${info.accent}">${escapeHtml(spot.tag)}</span>
             </div>
             <p>${escapeHtml(spot.desc)}</p>
             <div class="spot-guide-box">
