@@ -183,17 +183,24 @@ export function buildCityCharacter(modelId: number, ctx: PartBuilderContext): bo
   }
 
   if (modelId === 102) {
-    // 西安 · 绒馍馍 (Xi'an Plush Roujiamo — plump toasted bun sandwich with braised meat!)
-    addCityShirtBase(1.06, 0.6, 0.96, 0.58);
-    // Braised meat filling layer peeking between top & bottom buns
-    addEllipsoid([0, 1.5, 0.06], [1.22, 0.34, 1.08], accent, 0, {
+    // 西安 · 绒馍馍 (Xi'an Plush Roujiamo — plump toasted bun sandwich with braised meat clearly beneath the face!)
+    addCityShirtBase(1.06, 0.54, 0.96, 0.52);
+    // Crisp lower bun rim peeking under the braised meat
+    addEllipsoid([0, 0.98, 0.02], [1.14, 0.14, 1.02], body, 0, {
+      power: 0.88,
+      segments: 64,
+      bands: 22,
+      ao: 0.12,
+    });
+    // Braised meat filling layer peeking cleanly below the face (y <= 1.36)
+    addEllipsoid([0, 1.14, 0.04], [1.22, 0.22, 1.08], accent, 0, {
       power: 0.86,
       segments: 72,
-      bands: 30,
+      bands: 28,
       ao: 0.16,
     });
-    // Cute toasted golden-white round bun head (paint = 1)
-    addEllipsoid([0, 1.72, 0.02], [1.16, 0.78, 1.04], body, 1, {
+    // Cute toasted golden-white round upper bun head (paint = 1, eyes & smile 100% unobstructed)
+    addEllipsoid([0, 1.78, 0.02], [1.18, 0.72, 1.06], body, 1, {
       power: 0.88,
       taper: 0.06,
       segments: 140,
@@ -201,12 +208,12 @@ export function buildCityCharacter(modelId: number, ctx: PartBuilderContext): bo
       ao: 0.22,
     });
     // Subtle crispy toasted swirl cap on top of bun
-    addEllipsoid([0, 2.44, 0.02], [0.68, 0.12, 0.62], '#e5a85c', 0, {
+    addEllipsoid([0, 2.47, 0.02], [0.66, 0.1, 0.6], '#e5a85c', 0, {
       segments: 40,
       bands: 18,
       ao: 0.08,
     });
-    addMascotArms('#f4cf8d', 1.12, 0.88, 0.26);
+    addMascotArms('#f4cf8d', 1.12, 0.86, 0.26);
     addMascotFeet('#e5b46e', 0.56, 0.18, 0.78);
     return true;
   }
@@ -221,8 +228,8 @@ export function buildCityCharacter(modelId: number, ctx: PartBuilderContext): bo
       bands: 84,
       ao: 0.22,
     });
-    // Goofy horse snout
-    addEllipsoid([0, 1.42, 0.96], [0.46, 0.28, 0.34], '#70d4b0', 0, {
+    // Goofy horse snout positioned cleanly below the eyes
+    addEllipsoid([0, 1.32, 0.96], [0.38, 0.2, 0.3], '#70d4b0', 0, {
       power: 0.9,
       segments: 42,
       bands: 26,
@@ -652,8 +659,8 @@ export function buildCityCharacter(modelId: number, ctx: PartBuilderContext): bo
       bands: 84,
       ao: 0.22,
     });
-    // Plump soft peach muzzle
-    addEllipsoid([0, 1.38, 0.96], [0.54, 0.28, 0.26], '#ffe4cf', 0, {
+    // Plump soft peach muzzle positioned cleanly below the eyes
+    addEllipsoid([0, 1.3, 0.96], [0.44, 0.21, 0.24], '#ffe4cf', 0, {
       power: 0.9,
       segments: 38,
       bands: 22,

@@ -74,28 +74,28 @@ export function buildExtraCityCharacter(modelId: number, ctx: PartBuilderContext
   }
 
   if (modelId === 117) {
-    // 澳门 · 葡挞仔 (Macau Portuguese Egg Tart — golden caramelized custard tart!)
-    addCityShirtBase();
-    // Flaky layered golden pastry cup rim
-    addEllipsoid([0, 1.46, 0.02], [1.22, 0.78, 1.08], accent, 0, {
-      power: 0.86,
-      taper: -0.12,
+    // 澳门 · 葡挞仔 (Macau Portuguese Egg Tart — golden caramelized custard face cradled in flaky pastry cup!)
+    addCityShirtBase(1.06, 0.56, 0.96, 0.54);
+    // Flaky layered golden pastry cup cradling the lower rim (y <= 1.44, never blocking the face!)
+    addEllipsoid([0, 1.12, 0.02], [1.24, 0.32, 1.1], accent, 0, {
+      power: 0.84,
+      taper: -0.18,
       segments: 68,
-      bands: 34,
+      bands: 30,
       ao: 0.18,
     });
-    // Silky yellow custard face (paint = 1)
-    addEllipsoid([0, 1.62, 0.04], [1.12, 0.78, 1.02], body, 1, {
+    // Silky yellow custard face (paint = 1, eyes & smile 100% unobstructed)
+    addEllipsoid([0, 1.72, 0.04], [1.16, 0.76, 1.06], body, 1, {
       power: 0.9,
-      segments: 132,
-      bands: 78,
+      segments: 136,
+      bands: 80,
       ao: 0.22,
     });
-    // Caramelized blistered spots on top of egg tart
+    // Caramelized blistered spots on top dome of egg tart
     for (const [cx, cy, cz, rx, rz] of [
-      [-0.28, 2.38, 0.14, 0.24, 0.18],
-      [0.24, 2.36, 0.06, 0.28, 0.2],
-      [0.0, 2.38, -0.22, 0.22, 0.18],
+      [-0.28, 2.44, 0.14, 0.24, 0.18],
+      [0.24, 2.42, 0.06, 0.28, 0.2],
+      [0.0, 2.44, -0.22, 0.22, 0.18],
     ] as const) {
       addEllipsoid([cx, cy, cz], [rx, 0.07, rz], '#8a4319', 0, {
         segments: 20,
@@ -103,7 +103,7 @@ export function buildExtraCityCharacter(modelId: number, ctx: PartBuilderContext
         ao: 0.05,
       });
     }
-    addMascotArms('#f2bc66', 1.14, 0.88, 0.26);
+    addMascotArms('#f2bc66', 1.14, 0.86, 0.26);
     addMascotFeet(accent, 0.54, 0.18, 0.78);
     return true;
   }
@@ -621,8 +621,8 @@ export function buildExtraCityCharacter(modelId: number, ctx: PartBuilderContext
       bands: 80,
       ao: 0.22,
     });
-    // Soft warm muzzle + curved cream-gold yak horns + festive red-gold ribbon tufts!
-    addEllipsoid([0, 1.38, 0.96], [0.5, 0.26, 0.24], '#85706c', 0, {
+    // Soft warm muzzle positioned cleanly below the eyes
+    addEllipsoid([0, 1.3, 0.96], [0.42, 0.2, 0.22], '#85706c', 0, {
       segments: 34,
       bands: 20,
       ao: 0.1,
