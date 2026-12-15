@@ -165,18 +165,27 @@ jobs:
           print(f"Found Bundle ID '{bundle_id}' (resource id: {bundle_res_id})")
 
           # 2. Ensure Sign in with Apple (APPLE_ID_AUTH) capability is enabled
-          _, caps_resp = api("GET", f"/v1/bundleIds/{bundle_res_id}/bundleIdCapabilities?limit=50")
+          _, caps_resp = api("GET", f"/v1/bundleIds/{bundle_res_id}/bundleIdCapabilities")
           cap_types = [c.get("attributes", {}).get("capabilityType") for c in caps_resp.get("data", [])]
           print(f"Current Bundle ID capabilities: {cap_types}")
           if "APPLE_ID_AUTH" not in cap_types:
-              st, cap_res = api("POST", "/v1/bundleIdCapabilities", {
-                  "data": {
-                      "type": "bundleIdCapabilities",
-                      "attributes": {"capabilityType": "APPLE_ID_AUTH"},
-                      "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle_res_id}}}
-                  }
-              }, allow_status=(409,))
-              print(f"Enable APPLE_ID_AUTH result: HTTP {st}")
+              for attrs in (
+                  {
+                      "capabilityType": "APPLE_ID_AUTH",
+                      "settings": [{"key": "APPLE_ID_AUTH_APP_CONSENT", "options": [{"key": "PRIMARY_APP_CONSENT"}]}],
+                  },
+                  {"capabilityType": "APPLE_ID_AUTH"},
+              ):
+                  st, cap_res = api("POST", "/v1/bundleIdCapabilities", {
+                      "data": {
+                          "type": "bundleIdCapabilities",
+                          "attributes": attrs,
+                          "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle_res_id}}}
+                      }
+                  }, allow_status=(400, 409, 422))
+                  print(f"Enable APPLE_ID_AUTH result: HTTP {st}")
+                  if st in (200, 201, 409):
+                      break
 
           # 3. Create Apple Distribution certificate from freshly generated CSR
           with open(os.path.join(work_dir, "dist.csr"), "r") as f:
@@ -207,7 +216,7 @@ jobs:
 
           # 4. Clean up any previous SquishMe_CI_AppStore profile with same name
           profile_name = "SquishMe_CI_AppStore"
-          _, profs = api("GET", f"/v1/profiles?filter[name]={urllib.parse.quote(profile_name)}&limit=20")
+          _, profs = api("GET", f"/v1/profiles?filter[name]={urllib.parse.quote(profile_name)}")
           for p in profs.get("data", []):
               if p.get("attributes", {}).get("name") == profile_name:
                   api("DELETE", f"/v1/profiles/{p['id']}", allow_status=(404,))
