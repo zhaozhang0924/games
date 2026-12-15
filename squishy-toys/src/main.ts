@@ -130,6 +130,11 @@ function selectToy(id: number, animate = true): void {
   currentToy.rig.mode = modeIndex;
 
   toys.forEach((toy) => toy.button.setAttribute('aria-pressed', String(toy === currentToy)));
+  currentToy.button.scrollIntoView({
+    behavior: animate && !reducedMotion.matches ? 'smooth' : 'auto',
+    inline: 'center',
+    block: 'nearest',
+  });
 
   popStart = animate && !reducedMotion.matches ? nowSec() : -8;
   yaw = targetYaw = 0;
@@ -449,6 +454,17 @@ function bindEvents(): void {
     true,
   );
 
+  trayEl.addEventListener(
+    'wheel',
+    (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        trayEl.scrollLeft += e.deltaY;
+      }
+    },
+    { passive: false },
+  );
+
   resetBtn.addEventListener('click', resetToy);
   soundBtn.addEventListener('click', () => {
     sound.toggle();
@@ -480,8 +496,13 @@ function bindEvents(): void {
     if (e.code === 'Escape') setModeMenuOpen(false);
     if (e.code === 'KeyR' && !e.repeat) resetToy();
     if (e.code === 'KeyM' && !e.repeat) soundBtn.click();
-    if (e.key >= '1' && e.key <= String(TOY_SPECS.length) && e.key.length === 1 && !e.repeat) {
-      selectToy(Number(e.key) - 1);
+    if (e.key >= '1' && e.key <= '9' && e.key.length === 1 && !e.repeat) {
+      const idx = Number(e.key) - 1;
+      if (idx < toys.length) selectToy(idx);
+    }
+    if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && !e.repeat) {
+      const delta = e.code === 'BracketRight' ? 1 : -1;
+      selectToy((currentToy.id + delta + toys.length) % toys.length);
     }
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       e.preventDefault();

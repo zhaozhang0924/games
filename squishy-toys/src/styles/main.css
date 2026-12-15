@@ -272,10 +272,32 @@ footer {
 #tray {
   gap: clamp(13px, 1.3vw, 24px);
   pointer-events: auto;
+  justify-content: flex-start;
+  max-width: calc(100% - 280px);
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 12px 12px 14px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+#tray::-webkit-scrollbar {
+  display: none;
 }
 
 .toy {
   position: relative;
+  flex: none;
+  scroll-snap-align: center;
   width: var(--ball);
   height: var(--ball);
   border-radius: 50%;
@@ -410,6 +432,9 @@ button:active,
   #mode {
     padding: 0 14px;
   }
+  #tray {
+    max-width: calc(100% - 220px);
+  }
 }
 
 @media (max-width: 760px), (max-height: 540px) {
@@ -455,7 +480,10 @@ button:active,
     align-items: flex-start;
   }
   #tray {
-    gap: 2.1vw;
+    gap: 2.6vw;
+    max-width: 100%;
+    width: 100%;
+    padding: 10px 8px 12px;
   }
   .material,
   #reset {
@@ -510,6 +538,8 @@ button:active,
   }
   #tray {
     gap: 9px;
+    max-width: calc(100% - 190px);
+    padding: 6px 8px 8px;
   }
   .icon,
   #tally .icon {
@@ -595,6 +625,10 @@ button:active,
     position: fixed;
     bottom: 116px;
     left: 8px;
+  }
+  #tray {
+    max-width: 100%;
+    width: 100%;
   }
 }
 

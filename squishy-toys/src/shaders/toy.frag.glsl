@@ -36,6 +36,12 @@ float disc(vec2 p, float r) { return mask(length(p) - r); }
 
 vec3 ink = vec3(.255, .131, .121);
 
+float chevronMark(vec2 p, vec2 center, float w, float h) {
+  vec2 q = p - center;
+  float arc = abs(q.y + .42 * (q.x * q.x) / max(.001, w * w) - h * .3);
+  return mask(arc - .036) * mask(abs(q.x) - w);
+}
+
 vec3 colorize(vec3 c, vec3 p, vec3 u) {
   float x = abs(p.x);
   if (paint == 1) {
@@ -74,6 +80,25 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
       spot = min(spot, length(vec2(x - .216, p.y - 2.079)) - .051);
       c = mix(c, vec3(1., .83, .974), mask(spot) * .75);
     }
+    if (modelId == 8 && p.z < -.22) {
+      // Pikachu back brown stripes
+      float b1 = oval(vec2(p.x, p.y - 1.02), vec2(.78, .125));
+      float b2 = oval(vec2(p.x, p.y - .66), vec2(.72, .12));
+      float stripe = max(mask(b1), mask(b2)) * smoothstep(.22, .48, -p.z);
+      c = mix(c, vec3(.52, .29, .12), stripe * .94);
+    }
+    if (modelId == 11 && p.z > .05) {
+      // Totoro cream belly + 2 rows of iconic grey chevron marks
+      float belly = mask(oval(vec2(p.x, p.y - .86), vec2(1.04, .82))) * smoothstep(.05, .25, p.z);
+      vec3 bellyCol = vec3(.96, .93, .84);
+      float ch = 0.;
+      ch = max(ch, chevronMark(p.xy, vec2(0., 1.32), .16, .12));
+      ch = max(ch, chevronMark(vec2(x, p.y), vec2(.44, 1.24), .15, .11));
+      ch = max(ch, chevronMark(vec2(x, p.y), vec2(.24, .96), .15, .11));
+      ch = max(ch, chevronMark(vec2(x, p.y), vec2(.66, .88), .14, .10));
+      bellyCol = mix(bellyCol, vec3(.48, .51, .55), ch * .88);
+      c = mix(c, bellyCol, belly);
+    }
   }
   if (paint == 2 || paint == 5) {
     float size = paint == 2 ? .623 : .55;
@@ -110,13 +135,68 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
     float rib = sin(p.x * 58.) * .018;
     c += vec3(rib, rib * .9, rib * .85);
     if (paint == 9 && p.z > .08) {
-      // Soft rounded sweetheart neckline revealing upper collarbone skin
       float neckD = oval(vec2(p.x, p.y - 1.56), vec2(.38, .28));
       float skinMask = mask(neckD);
       c = mix(c, vec3(1., .894, .831), skinMask);
-      // Delicate rose trim along neckline edge
       float trim = bell(neckD * 34.) * .35;
       c = mix(c, vec3(1., .76, .82), trim);
+    }
+  }
+  if (paint == 11) {
+    // Pikachu black-tipped ears
+    float tip = smoothstep(.34, .42, u.y);
+    c = mix(c, vec3(.14, .12, .13), tip);
+  }
+  if (paint == 12) {
+    // Hello Kitty blue overalls over red shirt
+    float redTop = smoothstep(.50, .58, u.y);
+    float strap = mask(abs(abs(p.x) - .30) - .095) * step(.1, u.y) * smoothstep(.0, .2, p.z);
+    c = mix(c, vec3(.937, .196, .282), redTop * (1. - strap));
+  }
+  if (paint == 13) {
+    // Sailor Moon blue sailor collar with twin white stripes
+    if (p.z > .0) {
+      float vCollar = step(p.y, 1.62) * smoothstep(-.02, .02, p.y - (1.14 + x * .56));
+      float edgeDist = abs(p.y - (1.20 + x * .56));
+      float stripe = mask(edgeDist - .022) * vCollar;
+      vec3 blueCol = mix(vec3(.17, .42, .88), vec3(1.), stripe);
+      c = mix(c, blueCol, vCollar);
+      float skinV = mask(oval(vec2(p.x, p.y - 1.54), vec2(.24, .22)));
+      c = mix(c, vec3(1., .90, .85), skinV);
+    } else if (p.y > 1.18) {
+      c = vec3(.17, .42, .88);
+      float backStripe = mask(abs(p.y - 1.24) - .024);
+      c = mix(c, vec3(1.), backStripe);
+    }
+  }
+  if (paint == 14 && p.z > .10) {
+    // Luffy open red vest revealing warm chest skin + iconic X scar
+    float openMask = mask(x - .22) * smoothstep(.10, .25, p.z);
+    vec3 chest = vec3(1., .886, .784);
+    vec2 sp = vec2(p.x, p.y - 1.16);
+    float scar = max(
+      roundLine(sp, vec2(-.13, -.11), vec2(.13, .11), .018),
+      roundLine(sp, vec2(-.13, .11), vec2(.13, -.11), .018)
+    );
+    chest = mix(chest, vec3(.78, .50, .44), scar * .78);
+    c = mix(c, chest, openMask);
+  }
+  if (paint == 15) {
+    // Maruko white shirt + two red suspender straps + rounded collar line
+    float strap = mask(abs(x - .29) - .078) * smoothstep(-.1, .15, p.z);
+    c = mix(c, vec3(.90, .26, .33), strap);
+    if (p.z > .10) {
+      float colLine = mask(abs(oval(vec2(p.x, p.y - 1.50), vec2(.34, .18))) - .015);
+      c = mix(c, vec3(.84, .82, .85), colLine * .55);
+    }
+  }
+  if (paint == 16) {
+    // Boa Hancock crimson cheongsam with delicate gold diagonal hem trim & subtle shimmer
+    float scalePat = sin(p.x * 26. + p.y * 16.) * sin(p.x * 26. - p.y * 16.);
+    c += vec3(.06, .02, .01) * smoothstep(.35, .85, scalePat);
+    if (p.z > .08 && p.y > 1.32 && p.y < 1.52) {
+      float goldTrim = mask(abs(p.y - (1.42 + p.x * .16)) - .022) * mask(x - .42);
+      c = mix(c, vec3(.96, .79, .30), goldTrim);
     }
   }
   return c;
@@ -128,28 +208,53 @@ vec3 face(vec3 c, vec3 p) {
   float closed = max(blink, smoothstep(.16, .59, smile));
   vec2 ep = (q - eye.xy) / eye.z;
   float eyeH = (1. - closed) * 1.095;
-  float eyeRad = .91;
+  float eyeRad = modelId == 16 ? .72 : .91;
   vec2 cp = vec2(ep.x * k, ep.y) - look * .12;
   float lid = 1. - smoothstep(.58, .91, closed);
 
+  // Cheek blush (customized for Pikachu red cheeks, omitted for Totoro & Hello Kitty)
   vec2 b = vec2(q.x - eye.x - .174, q.y - eye.y + .177);
-  float cheek = length(b / vec2(.191, .099));
-  c = mix(c, vec3(1., .438, .53), (.73 + .19 * smile) * exp(-.69 * cheek * cheek));
-  vec2 bp = b;
-  bp.x = abs(b.x + .29 * b.y) - .04;
-  c = mix(c, vec3(.933, .316, .406), roundLine(bp, vec2(0., -.021), vec2(0., .015), .012) * .66);
+  if (modelId == 8) {
+    vec2 pb = vec2(q.x - eye.x - .26, q.y - eye.y + .22);
+    c = mix(c, vec3(1., .22, .19), disc(pb, .175) * .96);
+  } else if (modelId != 11 && modelId != 16) {
+    float blushScale = modelId == 10 ? (.22 + .45 * smile) : (.73 + .19 * smile);
+    float cheek = length(b / vec2(.191, .099));
+    c = mix(c, vec3(1., .438, .53), blushScale * exp(-.69 * cheek * cheek));
+    vec2 bp = b;
+    bp.x = abs(b.x + .29 * b.y) - .04;
+    c = mix(c, vec3(.933, .316, .406), roundLine(bp, vec2(0., -.021), vec2(0., .015), .012) * .66 * step(.3, blushScale));
+  }
 
-  // Glossy dark chocolate eyes. All highlights follow the attached face UVs.
+  // Eyes rendering
   vec2 cur = vec2(cp.x, cp.y / max(.13, eyeH));
   float d = length(cur / vec2(eyeRad, 1.));
-  vec3 iris = mix(vec3(.171, .087, .077), vec3(.454, .241, .154), .17 + .74 * smoothstep(.15, 1., -cur.y));
-  iris += vec3(.171, .094, .052) * bell((d - .81) * 9.) * smoothstep(.25, .82, -cur.y);
-  float spec = disc(cur - vec2(-.273, .366), .227);
-  spec += disc(cur - vec2(.283, .116), .092) * .9;
-  iris = mix(iris, vec3(1., .985, .95), sat(spec));
-  c = mix(c, vec3(.565, .24, .175), .19 * bell((d - 1.02) * 4.1) * lid);
-  c = mix(c, iris, mask(d - 1.) * lid);
+  if (modelId == 11) {
+    // Totoro big white round eyes with black pupils
+    float sclera = mask(d - 1.15) * lid;
+    c = mix(c, vec3(.32, .34, .37), mask(d - 1.24) * lid * .7);
+    c = mix(c, vec3(.99, .99, .97), sclera);
+    float pupil = disc(cur - look * .18, .44);
+    float glint = disc(cur - vec2(-.14, .18), .14);
+    vec3 eyeCol = mix(vec3(.12, .11, .12), vec3(1.), glint);
+    c = mix(c, eyeCol, pupil * lid);
+  } else if (modelId == 16) {
+    // Hello Kitty classic glossy solid black oval eyes
+    vec3 kittyEye = vec3(.10, .09, .10);
+    kittyEye = mix(kittyEye, vec3(1.), disc(cur - vec2(-.18, .32), .16) * .65);
+    c = mix(c, kittyEye, mask(d - 1.) * lid);
+  } else {
+    // Glossy dark chocolate eyes. All highlights follow the attached face UVs.
+    vec3 iris = mix(vec3(.171, .087, .077), vec3(.454, .241, .154), .17 + .74 * smoothstep(.15, 1., -cur.y));
+    iris += vec3(.171, .094, .052) * bell((d - .81) * 9.) * smoothstep(.25, .82, -cur.y);
+    float spec = disc(cur - vec2(-.273, .366), .227);
+    spec += disc(cur - vec2(.283, .116), .092) * .9;
+    iris = mix(iris, vec3(1., .985, .95), sat(spec));
+    c = mix(c, vec3(.565, .24, .175), .19 * bell((d - 1.02) * 4.1) * lid);
+    c = mix(c, iris, mask(d - 1.) * lid);
+  }
 
+  // Happy/blink closed eyelid arch
   float happy = sin(smile * 1.56);
   float arch = happy * (.343 - .81 * cp.x * cp.x);
   vec2 lp = vec2(max(0., abs(cp.x) - .821), cp.y - arch);
@@ -158,6 +263,7 @@ vec3 face(vec3 c, vec3 p) {
   if (modelId == 2) return c;
 
   vec2 m = vec2(q.x, q.y - eye.y + .095);
+
   if (modelId == 0 || modelId == 1) {
     float w = .093;
     float curve = length(vec2(m.x - w, m.y + .038));
@@ -192,14 +298,16 @@ vec3 face(vec3 c, vec3 p) {
     if (k > 0.) {
       c = mix(c, vec3(1.), ellipse(m - vec2(.123, -.175), vec2(.046, .064)) * mask(m.y + .142));
     }
-  } else if (modelId == 5) {
-    // Cute curved anime eyelashes along upper eyelid rim
+  } else if (modelId == 4) {
+    float o = oval(m, vec2(.124, .113 + stretch * .041));
+    c = mix(c, vec3(.895, .415, .519), mask(o));
+    c = mix(c, vec3(.49, .19, .294), mask(o + .059));
+  } else if (modelId == 5 || modelId == 9 || modelId == 14) {
+    // Anime girl face: curved upper lashes, cute nose dot, coral-pink smile
     vec2 lashP = vec2(cp.x, cp.y - (1.06 - .32 * cp.x * cp.x));
     float lash = mask(abs(lashP.y) - .1) * mask(abs(cp.x) - 1.02) * lid;
     c = mix(c, ink, lash * .88);
-    // Tiny cute nose dot
     c = mix(c, vec3(.86, .58, .54), disc(m - vec2(0., -.02), .015) * .45);
-    // Sweet coral-pink smile that opens cheerfully when squished
     vec2 sm = m - vec2(0., -.15);
     float openH = .018 + .055 * joy;
     float lip = ellipse(sm, vec2(.092 + .018 * joy, openH));
@@ -208,10 +316,122 @@ vec3 face(vec3 c, vec3 p) {
     c = mix(c, vec3(.65, .21, .28), innerM * joy * .85);
     float smileArc = mask(abs(length(sm - vec2(0., .12)) - .145) - .013) * mask(sm.y - .015) * mask(abs(sm.x) - .102);
     c = mix(c, vec3(.58, .24, .26), smileArc * (1. - joy * .65));
-  } else {
-    float o = oval(m, vec2(.124, .113 + stretch * .041));
-    c = mix(c, vec3(.895, .415, .519), mask(o));
-    c = mix(c, vec3(.49, .19, .294), mask(o + .059));
+  } else if (modelId == 6) {
+    // Chiikawa: tiny curved eyebrows + cute soft w-mouth
+    vec2 browP = vec2(ep.x, ep.y - (1.58 - .16 * ep.x * ep.x));
+    float brow = mask(abs(browP.y) - .09) * mask(abs(ep.x) - .55);
+    c = mix(c, ink, brow * .78);
+    float w = .088;
+    float curve = length(vec2(m.x - w, m.y + .035));
+    float smileLine = mask(abs(curve - w) - .018) * mask(m.y + .046);
+    smileLine = max(smileLine, disc(m - vec2(2. * w, -.052), .017));
+    c = mix(c, ink, smileLine);
+    float openM = ellipse(m - vec2(0., -.115), vec2(.065, .035 + .055 * joy)) * mask(w - curve) * mask(m.y + .044);
+    c = mix(c, vec3(.96, .52, .60), openM * joy);
+  } else if (modelId == 7) {
+    // Labubu: cheeky brows + tiny nose + iconic wide 9-tooth mischievous jagged grin!
+    vec2 browP = vec2(ep.x, ep.y - (1.42 + .18 * ep.x));
+    c = mix(c, ink, mask(abs(browP.y) - .10) * mask(abs(ep.x) - .78) * .82);
+    c = mix(c, vec3(.45, .24, .18), ellipse(m - vec2(0., .03), vec2(.052, .034)));
+    // Wide curved smile line
+    vec2 gm = vec2(p.x, p.y - eye.y + .22);
+    float arcY = .16 * (gm.x * gm.x) / (.46 * .46) - .05;
+    float grinSpan = mask(abs(gm.x) - .46);
+    float grinLine = mask(abs(gm.y - arcY) - .018) * grinSpan;
+    // 9 sharp white triangular teeth hanging cleanly along the smile arc
+    float toothWave = abs(fract(gm.x * 10.5 + .5) - .5) * 2.;
+    float toothTip = arcY - .075 * (1. - toothWave * .85);
+    float toothMask = mask(gm.y - arcY) * mask(toothTip - gm.y) * mask(abs(gm.x) - .41);
+    float toothBorder = mask(abs(gm.y - toothTip) - .011) * mask(abs(gm.x) - .42);
+    c = mix(c, vec3(1., .99, .97), toothMask);
+    c = mix(c, ink, sat(grinLine + toothBorder * .85));
+  } else if (modelId == 8) {
+    // Pikachu: tiny dark triangle nose + classic w-smile
+    vec2 n = m - vec2(0., .02);
+    n.x *= 1. + sat(-n.y * 14.) * .65;
+    c = mix(c, ink, ellipse(n, vec2(.045, .028)));
+    float w = .105;
+    float curve = length(vec2(m.x - w, m.y + .065));
+    float openM = ellipse(m - vec2(0., -.165), vec2(.085, .048 + .07 * joy)) * mask(w - curve) * mask(m.y + .07);
+    c = mix(c, vec3(.86, .28, .32), openM * (.45 + .55 * joy));
+    float smileLine = mask(abs(curve - w) - .019) * mask(m.y + .075);
+    smileLine = max(smileLine, disc(m - vec2(2. * w, -.08), .018));
+    c = mix(c, ink, smileLine);
+  } else if (modelId == 10) {
+    // Luffy: energetic brows + scar with 2 stitches under left eye + wide beaming D-grin
+    vec2 browP = vec2(ep.x, ep.y - (1.42 + .1 * ep.x));
+    c = mix(c, ink, mask(abs(browP.y) - .11) * mask(abs(ep.x) - .85) * .88);
+    if (p.x > 0.) {
+      // Iconic curved scar under left eye
+      vec2 sc = vec2(p.x - eye.x, p.y - eye.y + .195);
+      float scarCurve = mask(abs(sc.y + .18 * sc.x * sc.x) - .012) * mask(abs(sc.x) - .12);
+      float st1 = roundLine(sc, vec2(-.045, -.035), vec2(-.045, .028), .009);
+      float st2 = roundLine(sc, vec2(.045, -.035), vec2(.045, .028), .009);
+      c = mix(c, vec3(.42, .20, .18), sat(scarCurve + st1 + st2) * .88);
+    }
+    vec2 gm = m - vec2(0., -.16);
+    float grinD = oval(gm, vec2(.24, .095 + .035 * joy));
+    float upperCut = mask(-gm.y - .015);
+    float mouthFill = mask(grinD) * upperCut;
+    c = mix(c, vec3(1., .99, .97), mouthFill);
+    float outline = max(
+      mask(abs(grinD) - .016) * upperCut,
+      roundLine(gm, vec2(0., -.015), vec2(.235, -.015), .016)
+    );
+    c = mix(c, ink, outline);
+  } else if (modelId == 11) {
+    // Totoro: dark grey oval nose + 3 long whiskers per side + gentle wide smile
+    c = mix(c, vec3(.22, .23, .25), ellipse(m - vec2(0., .04), vec2(.11, .052)));
+    vec2 sm = m - vec2(0., -.14);
+    float arc = mask(abs(length(sm - vec2(0., .32)) - .36) - .018) * mask(sm.y + .01) * mask(abs(sm.x) - .26);
+    c = mix(c, vec3(.24, .25, .27), arc);
+    vec2 wq = vec2(q.x - .96, q.y - eye.y + .16);
+    float wh = roundLine(wq, vec2(-.18, .08), vec2(.24, .14), .014);
+    wh += roundLine(wq, vec2(-.18, .0), vec2(.26, -.01), .014);
+    wh += roundLine(wq, vec2(-.16, -.08), vec2(.22, -.15), .014);
+    c = mix(c, vec3(.24, .25, .27), sat(wh) * .88);
+  } else if (modelId == 12) {
+    // Maruko: cheerful bright wide U-smile
+    vec2 sm = m - vec2(0., -.14);
+    float uMouth = mask(oval(sm, vec2(.14, .075 + .04 * joy))) * mask(-sm.y);
+    c = mix(c, vec3(.88, .32, .38), uMouth);
+    float smileArc = mask(abs(oval(sm, vec2(.14, .075 + .04 * joy))) - .014) * mask(-sm.y);
+    smileArc = max(smileArc, roundLine(sm, vec2(0., .0), vec2(.14, .0), .014));
+    c = mix(c, ink, smileArc);
+  } else if (modelId == 13) {
+    // Betty Boop: dramatic eyelashes + thin high arched brows + bright red heart lips!
+    vec2 lashP = vec2(cp.x, cp.y - (1.06 - .30 * cp.x * cp.x));
+    float lash = mask(abs(lashP.y) - .14) * mask(abs(cp.x) - 1.12) * lid;
+    c = mix(c, vec3(.12, .10, .12), lash * .95);
+    vec2 browP = vec2(ep.x, ep.y - (1.68 - .28 * ep.x * ep.x));
+    c = mix(c, vec3(.16, .13, .14), mask(abs(browP.y) - .065) * mask(abs(ep.x) - .78) * .85);
+    vec2 lm = m - vec2(0., -.165);
+    float topLobe = disc(vec2(abs(lm.x) - .042, lm.y - .022), .048);
+    float botLip = ellipse(lm - vec2(0., -.022), vec2(.072, .048 + .025 * joy));
+    c = mix(c, vec3(.92, .12, .22), sat(topLobe + botLip));
+    c = mix(c, vec3(1., .75, .78), disc(lm - vec2(-.025, -.028), .016) * .65);
+  } else if (modelId == 15) {
+    // Boa Hancock: elegant winged eyelashes + confident brows + ruby red lips
+    vec2 lashP = vec2(cp.x, cp.y - (1.06 - .28 * cp.x * cp.x));
+    float lash = mask(abs(lashP.y) - .12) * mask(abs(cp.x) - 1.1) * lid;
+    c = mix(c, vec3(.12, .10, .12), lash * .94);
+    vec2 browP = vec2(ep.x, ep.y - (1.56 - .16 * ep.x));
+    c = mix(c, vec3(.16, .14, .16), mask(abs(browP.y) - .07) * mask(abs(ep.x) - .85) * .82);
+    c = mix(c, vec3(.84, .56, .52), disc(m - vec2(0., -.02), .014) * .42);
+    vec2 lm = m - vec2(0., -.16);
+    float lip = ellipse(lm, vec2(.096, .034 + .035 * joy));
+    c = mix(c, vec3(.86, .16, .28), lip * .92);
+    c = mix(c, vec3(1., .78, .82), ellipse(lm - vec2(0., -.012), vec2(.032, .01)) * .65);
+  } else if (modelId == 16) {
+    // Hello Kitty: bright yellow oval nose + 3 crisp black whiskers per side + NO mouth!
+    vec2 n = m - vec2(0., -.04);
+    c = mix(c, vec3(.22, .15, .10), ellipse(n, vec2(.118, .082)));
+    c = mix(c, vec3(1., .84, .18), ellipse(n, vec2(.098, .064)));
+    vec2 wq = vec2(q.x - .96, q.y - eye.y + .06);
+    float wh = roundLine(wq, vec2(-.14, .11), vec2(.24, .16), .019);
+    wh += roundLine(wq, vec2(-.14, .0), vec2(.26, -.01), .019);
+    wh += roundLine(wq, vec2(-.13, -.11), vec2(.23, -.17), .019);
+    c = mix(c, vec3(.14, .12, .13), sat(wh));
   }
 
   return c;
