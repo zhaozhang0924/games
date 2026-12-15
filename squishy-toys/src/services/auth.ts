@@ -263,16 +263,21 @@ export async function verifyPhoneLogin(
     }
   }
 
+  // Dedicated App Store Review demo credential (works directly without tapping Send Code first)
+  const isReviewDemo = cleanPhone === '13800138000' && cleanCode === '888888';
+
   if (
-    !pendingOtp ||
-    pendingOtp.phone !== cleanPhone ||
-    pendingOtp.expiresAt < Date.now() ||
-    pendingOtp.code !== cleanCode
+    !isReviewDemo &&
+    (!pendingOtp ||
+      pendingOtp.phone !== cleanPhone ||
+      pendingOtp.expiresAt < Date.now() ||
+      pendingOtp.code !== cleanCode)
   ) {
     return { ok: false, error: 'Invalid or expired code. Tap "Send Code" first.' };
   }
 
-  const nick = nicknameInput?.trim() || `Squish_${cleanPhone.slice(-4)}`;
+  const nick =
+    nicknameInput?.trim() || (isReviewDemo ? 'AppleReviewer' : `Squish_${cleanPhone.slice(-4)}`);
   const user: AuthUser = {
     id: `u_${cleanPhone}`,
     provider: 'phone',
