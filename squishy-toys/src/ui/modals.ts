@@ -1,14 +1,15 @@
-import { TOY_SPECS } from '../config/toys';
+import { CITY_TOY_SPECS, TOY_SPECS, getToySpecByModelId } from '../config/toys';
 import { isNativeAdMobAvailable, showNativeRewardedAd } from '../services/ads';
 import {
   getCurrentUser,
   isValidCnPhone,
   logoutUser,
   sendPhoneOtp,
-  updateNickname,
+  updateProfile,
   verifyPhoneLogin,
 } from '../services/auth';
 import {
+  getCityLeaderboard,
   getMyToyBreakdown,
   getToyLeaderboard,
   getUserLeaderboardForToy,
@@ -31,18 +32,18 @@ export interface ModalCallbacks {
 
 const AD_SPONSORS = [
   {
-    brand: '软萌星球 · 品牌赞助',
-    title: '每天揉一揉，压力全飞走',
-    desc: '观看完整激励广告即可立即获得 +50 次揉捏次数，同时支持独立小游戏持续免费更新！',
-    cta: '激励视频广告 · 收益分成中',
-    bg: 'linear-gradient(135deg, #ff9ab2 0%, #ffd09a 55%, #ffe998 100%)',
+    brand: '想你捏 · 城市打榜助力',
+    title: '为你的家乡城市再冲 +50 次！',
+    desc: '看完激励视频立即解锁 +50 次揉捏次数，助你的城市公仔登上全国城市榜第 1 名！',
+    cta: '激励视频广告 · 看完自动发放额度',
+    bg: 'linear-gradient(135deg, #6c7bff 0%, #9b8cff 52%, #ff8fb8 100%)',
   },
   {
-    brand: '潮玩实验室 · 激励广告',
-    title: '19 款 3D 软胶公仔等你霸榜',
-    desc: '史努比、爆笑虫子、拉布布、吉伊卡哇全员集结，解锁额度冲击单品排行榜第 1 名！',
-    cta: '广告播放完自动发放 +50 次',
-    bg: 'linear-gradient(135deg, #98c7ff 0%, #c6b2ff 55%, #ffacc8 100%)',
+    brand: '想你捏 · 软萌文创星球',
+    title: '16 城网红公仔 + 19 款经典软萌公仔',
+    desc: '武汉蒜鸟、成都花花、西安绒馍馍全员在线，免费解锁额度畅玩解压！',
+    cta: '广告播放结束立即到账 +50 次',
+    bg: 'linear-gradient(135deg, #54b4ff 0%, #7f8cff 52%, #7ee6c8 100%)',
   },
 ];
 
@@ -125,10 +126,14 @@ export class ModalController {
       return;
     }
 
+    const cityOptions = CITY_TOY_SPECS.map(
+      (s) => `<option value="${s.city}">${s.city}（${s.name.split('·')[1]}）</option>`,
+    ).join('');
+
     const body = this.renderShell(
-      '手机号授权登录',
+      '手机号授权登录 · 想你捏',
       `
-        <p class="modal-sub">登录后自动同步你的公仔排行榜战绩与每日 ${DAILY_FREE_LIMIT} 次免费额度。</p>
+        <p class="modal-sub">登录后同步你的城市打榜战绩、单品排行榜与每日 ${DAILY_FREE_LIMIT} 次免费额度。</p>
         <form class="auth-form" id="authForm" novalidate>
           <label class="field">
             <span>手机号 (+86)</span>
@@ -142,10 +147,16 @@ export class ModalController {
             </div>
           </div>
           <div id="demoOtpHint" class="demo-otp" hidden></div>
-          <label class="field">
-            <span>昵称（选填）</span>
-            <input id="authNick" type="text" maxlength="14" placeholder="例如：史努比狂粉" />
-          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>昵称（选填）</span>
+              <input id="authNick" type="text" maxlength="14" placeholder="武汉蒜鸟迷" />
+            </label>
+            <label class="field">
+              <span>我的家乡城市</span>
+              <select id="authCity">${cityOptions}</select>
+            </label>
+          </div>
           <label class="agree-row">
             <input id="authAgree" type="checkbox" checked />
             <span>我已阅读并同意《用户协议》与《隐私政策》，授权绑定手机号</span>
@@ -160,6 +171,7 @@ export class ModalController {
     const phoneInput = body.querySelector<HTMLInputElement>('#authPhone')!;
     const codeInput = body.querySelector<HTMLInputElement>('#authCode')!;
     const nickInput = body.querySelector<HTMLInputElement>('#authNick')!;
+    const citySelect = body.querySelector<HTMLSelectElement>('#authCity')!;
     const agreeInput = body.querySelector<HTMLInputElement>('#authAgree')!;
     const sendOtpBtn = body.querySelector<HTMLButtonElement>('#sendOtpBtn')!;
     const demoHint = body.querySelector<HTMLDivElement>('#demoOtpHint')!;
@@ -218,7 +230,12 @@ export class ModalController {
         showErr('请先勾选同意用户协议与隐私政策');
         return;
       }
-      const res = await verifyPhoneLogin(phoneInput.value, codeInput.value, nickInput.value);
+      const res = await verifyPhoneLogin(
+        phoneInput.value,
+        codeInput.value,
+        nickInput.value,
+        citySelect.value,
+      );
       if (!res.ok || !res.user) {
         showErr(res.error || '登录失败');
         return;
@@ -227,7 +244,7 @@ export class ModalController {
       this.cb.onTapSound();
       this.cb.onAuthChanged();
       this.cb.onQuotaChanged();
-      this.cb.onNotice(`欢迎回来，${res.user.nickname}`);
+      this.cb.onNotice(`欢迎 ${res.user.nickname}（${res.user.homeCity}战队）`);
       this.close();
     });
 
@@ -240,15 +257,22 @@ export class ModalController {
     const quota = getQuotaSnapshot(user.id);
     const myToys = getMyToyBreakdown();
     const myTotal = myToys.reduce((acc, r) => acc + r.squeezes, 0);
+    const cityBoard = getCityLeaderboard();
+    const myCityRow = cityBoard.find((c) => c.city === user.homeCity);
+
+    const cityOptions = CITY_TOY_SPECS.map(
+      (s) =>
+        `<option value="${s.city}" ${s.city === user.homeCity ? 'selected' : ''}>${s.city}</option>`,
+    ).join('');
 
     const body = this.renderShell(
       '个人中心',
       `
         <div class="profile-card">
-          <div class="profile-avatar">${user.nickname.slice(0, 1)}</div>
+          <div class="profile-avatar">${escapeHtml(user.nickname.slice(0, 1))}</div>
           <div class="profile-info">
-            <strong>${escapeHtml(user.nickname)}</strong>
-            <span>已授权手机号：${escapeHtml(user.phoneMasked)}</span>
+            <strong>${escapeHtml(user.nickname)} <span class="city-tag">${escapeHtml(user.homeCity)}</span></strong>
+            <span>已授权手机：${escapeHtml(user.phoneMasked)}${myCityRow ? ` · ${user.homeCity}当前第 ${myCityRow.rank} 名` : ''}</span>
           </div>
         </div>
         <div class="stat-grid">
@@ -265,14 +289,18 @@ export class ModalController {
             <span>今日看广告次数</span>
           </div>
         </div>
-        <div class="field" style="margin-top: 12px">
-          <span>修改排行榜昵称</span>
-          <div class="otp-row">
+        <div class="two-col" style="margin-top: 12px">
+          <label class="field">
+            <span>修改昵称</span>
             <input id="editNick" type="text" maxlength="14" value="${escapeHtml(user.nickname)}" />
-            <button type="button" id="saveNickBtn" class="btn-soft">保存</button>
-          </div>
+          </label>
+          <label class="field">
+            <span>家乡城市</span>
+            <select id="editCity">${cityOptions}</select>
+          </label>
         </div>
         <div class="profile-actions">
+          <button type="button" id="saveProfileBtn" class="btn-soft" style="width:100%">保存资料</button>
           <button type="button" id="openAdFromProfile" class="btn-primary">看广告领 +${AD_UNLOCK_BONUS} 次</button>
           <button type="button" id="logoutBtn" class="btn-ghost">退出登录</button>
         </div>
@@ -280,18 +308,19 @@ export class ModalController {
     );
 
     const nickInput = body.querySelector<HTMLInputElement>('#editNick')!;
-    body.querySelector('#saveNickBtn')?.addEventListener('click', () => {
-      const updated = updateNickname(nickInput.value);
+    const citySelect = body.querySelector<HTMLSelectElement>('#editCity')!;
+    body.querySelector('#saveProfileBtn')?.addEventListener('click', () => {
+      const updated = updateProfile(nickInput.value, citySelect.value);
       if (updated) {
         syncUserProfileToLedger(updated);
         this.cb.onAuthChanged();
-        this.cb.onNotice('昵称已更新');
+        this.cb.onNotice('个人资料已更新');
         this.renderProfileModal();
       }
     });
 
     body.querySelector('#openAdFromProfile')?.addEventListener('click', () => {
-      this.openRewardAdModal(false);
+      this.openRewardAdModal(false, myCityRow?.modelId);
     });
 
     body.querySelector('#logoutBtn')?.addEventListener('click', () => {
@@ -306,23 +335,24 @@ export class ModalController {
 
   openLeaderboardModal(initialModelId: number): void {
     this.cb.onTapSound();
-    let activeTab: 'toys' | 'users' | 'mine' = 'toys';
+    let activeTab: 'cities' | 'toys' | 'users' | 'mine' = 'cities';
     let selectedModelId = initialModelId;
 
     const render = (): void => {
       const user = getCurrentUser();
       const body = this.renderShell(
-        '揉捏排行榜',
+        '想你捏 · 排行榜',
         `
-          <div class="rank-tabs" role="tablist">
-            <button type="button" class="tab-btn ${activeTab === 'toys' ? 'active' : ''}" data-tab="toys">公仔总榜</button>
-            <button type="button" class="tab-btn ${activeTab === 'users' ? 'active' : ''}" data-tab="users">用户单品榜</button>
-            <button type="button" class="tab-btn ${activeTab === 'mine' ? 'active' : ''}" data-tab="mine">我的公仔</button>
+          <div class="rank-tabs four-tabs" role="tablist">
+            <button type="button" class="tab-btn ${activeTab === 'cities' ? 'active' : ''}" data-tab="cities">城市榜</button>
+            <button type="button" class="tab-btn ${activeTab === 'toys' ? 'active' : ''}" data-tab="toys">公仔榜</button>
+            <button type="button" class="tab-btn ${activeTab === 'users' ? 'active' : ''}" data-tab="users">单品榜</button>
+            <button type="button" class="tab-btn ${activeTab === 'mine' ? 'active' : ''}" data-tab="mine">我的</button>
           </div>
           ${
             !user
               ? `<div class="guest-banner">
-                  <span>当前为游客身份，绑定手机号即可同步个人排行榜</span>
+                  <span>绑定手机号即可代表家乡城市出战打榜</span>
                   <button type="button" id="rankLoginBtn" class="link-btn">去授权登录</button>
                 </div>`
               : ''
@@ -345,7 +375,35 @@ export class ModalController {
 
       const content = body.querySelector<HTMLDivElement>('#rankContent')!;
 
-      if (activeTab === 'toys') {
+      if (activeTab === 'cities') {
+        const rows = getCityLeaderboard();
+        const myCity = user?.homeCity;
+        content.innerHTML = `
+          <div class="rank-list">
+            ${rows
+              .map(
+                (r) => `
+              <button type="button" class="rank-row clickable ${myCity === r.city ? 'is-me' : ''}" data-model-id="${r.modelId}">
+                <span class="rank-num top-${r.rank <= 3 ? r.rank : 0}">${r.rank}</span>
+                <span class="city-badge-chip" style="background:${r.shirtColor};color:${r.shirtTextColor}">${escapeHtml(r.city)}</span>
+                <div class="rank-main">
+                  <strong>${escapeHtml(r.mascotName)}${myCity === r.city ? ' <em>(家乡)</em>' : ''}</strong>
+                  <small>我贡献 ${r.userSqueezes} 次${r.rank > 1 ? ` · 距上一名差 ${r.gapToAbove} 次` : ' · 全国榜首！'}</small>
+                </div>
+                <span class="rank-score">${r.totalSqueezes.toLocaleString()}</span>
+              </button>
+            `,
+              )
+              .join('')}
+          </div>
+        `;
+        content.querySelectorAll<HTMLButtonElement>('.rank-row').forEach((row) => {
+          row.addEventListener('click', () => {
+            this.cb.onSelectModelId(Number(row.dataset.modelId));
+            this.close();
+          });
+        });
+      } else if (activeTab === 'toys') {
         const rows = getToyLeaderboard();
         content.innerHTML = `
           <div class="rank-list">
@@ -368,8 +426,7 @@ export class ModalController {
         `;
         content.querySelectorAll<HTMLButtonElement>('.rank-row').forEach((row) => {
           row.addEventListener('click', () => {
-            const mId = Number(row.dataset.modelId);
-            this.cb.onSelectModelId(mId);
+            this.cb.onSelectModelId(Number(row.dataset.modelId));
             this.close();
           });
         });
@@ -437,8 +494,7 @@ export class ModalController {
         `;
         content.querySelectorAll<HTMLButtonElement>('.rank-row').forEach((row) => {
           row.addEventListener('click', () => {
-            const mId = Number(row.dataset.modelId);
-            this.cb.onSelectModelId(mId);
+            this.cb.onSelectModelId(Number(row.dataset.modelId));
             this.close();
           });
         });
@@ -448,20 +504,35 @@ export class ModalController {
     render();
   }
 
-  openRewardAdModal(limitReached = true): void {
+  openRewardAdModal(limitReached = true, activeModelId?: number): void {
     const quota = getQuotaSnapshot();
     const isNative = isNativeAdMobAvailable();
     const title = limitReached ? '今日免费次数已用完' : '获取更多揉捏次数';
+
+    let cityCheerHtml = '';
+    if (activeModelId !== undefined) {
+      const spec = getToySpecByModelId(activeModelId);
+      if (spec.city) {
+        const cityRow = getCityLeaderboard().find((r) => r.modelId === activeModelId);
+        if (cityRow) {
+          cityCheerHtml =
+            cityRow.rank === 1
+              ? `<div class="city-cheer">🏆 <b>${cityRow.city}</b> 正在全国榜第 1 名领跑！看广告领 +${AD_UNLOCK_BONUS} 次守住冠军！</div>`
+              : `<div class="city-cheer">🔥 <b>${cityRow.city}</b> 当前全国第 ${cityRow.rank} 名，距上一名仅差 <b>${cityRow.gapToAbove}</b> 次！</div>`;
+        }
+      }
+    }
 
     const body = this.renderShell(
       title,
       `
         <div class="ad-intro">
+          ${cityCheerHtml}
           <div class="ad-quota-badge">
             <span>今日已揉捏 <b>${quota.used}</b> / ${quota.limit} 次</span>
           </div>
           <p class="modal-sub">
-            每人每天免费畅玩 <strong>${DAILY_FREE_LIMIT} 次</strong>，超过后观看一次激励视频广告即可立即解锁 <strong>+${AD_UNLOCK_BONUS} 次</strong> 揉捏次数！
+            每人每天免费畅玩 <strong>${DAILY_FREE_LIMIT} 次</strong>，超限后看 1 次激励视频广告即可立即解锁 <strong>+${AD_UNLOCK_BONUS} 次</strong>！
           </p>
           <div class="ad-meta">
             <span>广告渠道：${isNative ? 'Google AdMob 激励视频' : '激励视频广告（网页端）'}</span>

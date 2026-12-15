@@ -1,4 +1,4 @@
-import { TOY_SPECS, type ToySpec } from '../config/toys';
+import { CITY_TOY_SPECS, TOY_SPECS, type ToySpec } from '../config/toys';
 import { readStorage, writeStorage } from '../ui/storage';
 import { getCurrentUser, type AuthUser } from './auth';
 
@@ -7,6 +7,20 @@ export interface UserLedgerEntry {
   nickname: string;
   phoneMasked: string;
   counts: Record<number, number>;
+}
+
+export interface CityLeaderboardRow {
+  rank: number;
+  city: string;
+  modelId: number;
+  mascotName: string;
+  bodyColor: string;
+  accentColor: string;
+  shirtColor: string;
+  shirtTextColor: string;
+  totalSqueezes: number;
+  userSqueezes: number;
+  gapToAbove: number;
 }
 
 export interface ToyLeaderboardRow {
@@ -58,9 +72,12 @@ const SEED_PLAYERS: readonly { id: string; nickname: string; phoneMasked: string
 function deterministicScore(seed: number, modelId: number): number {
   const hash = Math.abs(Math.sin(seed * 12.9898 + (modelId + 1) * 78.233) * 43758.5453);
   const frac = hash - Math.floor(hash);
-  // Popularity boost for top featured toys
-  const popularity = modelId === 18 || modelId === 17 || modelId === 6 || modelId === 7 ? 1.35 : 1;
-  return Math.round((28 + frac * 340) * popularity);
+  // Popularity boost for top viral city & universal mascots
+  const popularity =
+    modelId === 100 || modelId === 101 || modelId === 102 || modelId === 18 || modelId === 17
+      ? 1.42
+      : 1;
+  return Math.round((32 + frac * 360) * popularity);
 }
 
 function buildSeededLedger(): Record<string, UserLedgerEntry> {
@@ -159,6 +176,38 @@ export function recordToySqueeze(modelId: number): void {
       body: JSON.stringify({ userId: user.id, modelId, delta: 1 }),
     }).catch(() => {});
   }
+}
+
+export function getCityLeaderboard(): CityLeaderboardRow[] {
+  const ledger = loadLedger();
+  const activeId = getCurrentUser()?.id ?? 'guest';
+
+  const rows: CityLeaderboardRow[] = CITY_TOY_SPECS.map((spec) => {
+    let total = 0;
+    for (const entry of Object.values(ledger)) {
+      total += entry.counts[spec.modelId] || 0;
+    }
+    return {
+      rank: 0,
+      city: spec.city!,
+      modelId: spec.modelId,
+      mascotName: spec.name,
+      bodyColor: spec.body,
+      accentColor: spec.accent,
+      shirtColor: spec.shirtColor ?? '#fff7f2',
+      shirtTextColor: spec.shirtTextColor ?? '#5464d6',
+      totalSqueezes: total,
+      userSqueezes: ledger[activeId]?.counts[spec.modelId] || 0,
+      gapToAbove: 0,
+    };
+  });
+
+  rows.sort((a, b) => b.totalSqueezes - a.totalSqueezes);
+  rows.forEach((row, idx) => {
+    row.rank = idx + 1;
+    row.gapToAbove = idx === 0 ? 0 : Math.max(1, rows[idx - 1].totalSqueezes - row.totalSqueezes);
+  });
+  return rows;
 }
 
 export function getToyLeaderboard(): ToyLeaderboardRow[] {

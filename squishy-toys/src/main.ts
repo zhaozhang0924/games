@@ -2,7 +2,13 @@ import './styles/main.css';
 import * as THREE from 'three';
 import { SoundEngine } from './audio/soundEngine';
 import { CAMERA_ELEVATION, FEEL_MODES } from './config/physics';
-import { TOY_SPECS, type ToySpec } from './config/toys';
+import {
+  CITY_TOY_SPECS,
+  TOY_SPECS,
+  UNIVERSAL_TOY_SPECS,
+  type ToyCategory,
+  type ToySpec,
+} from './config/toys';
 import { ParticleCanvas } from './fx/particleCanvas';
 import { buildToyParts } from './geometry/toyBuilder';
 import { createToyMaterialFactory } from './materials/toyMaterial';
@@ -34,11 +40,13 @@ const gameCanvas = byId<HTMLCanvasElement>('game');
 const fxCanvas = byId<HTMLCanvasElement>('fx');
 const stageEl = byId<HTMLDivElement>('stage');
 const noticeEl = byId<HTMLDivElement>('notice');
+const bubbleEl = byId<HTMLDivElement>('bubble');
 const tallyEl = byId<HTMLDivElement>('tally');
 const countEl = byId<HTMLElement>('count');
 const trayEl = byId<HTMLDivElement>('tray');
 const trayPrevBtn = byId<HTMLButtonElement>('trayPrev');
 const trayNextBtn = byId<HTMLButtonElement>('trayNext');
+const plazaSwitchEl = byId<HTMLElement>('plazaSwitch');
 const modeBtn = byId<HTMLButtonElement>('mode');
 const modesEl = byId<HTMLDivElement>('modes');
 const feelingEl = byId<HTMLSpanElement>('feeling');
@@ -69,8 +77,11 @@ const targetLook = new THREE.Vector2();
 
 let stage: StageRenderer;
 let currentToy: ToyInstance;
-let toys: ToyInstance[];
 let modals: ModalController;
+
+const instanceCache = new Map<number, ToyInstance>();
+let activePlaza: ToyCategory = readStorage('plaza', 'city') === 'universal' ? 'universal' : 'city';
+let plazaToys: ToyInstance[] = [];
 
 let yaw = 0;
 let targetYaw = 0;
@@ -82,6 +93,8 @@ let pressTipCount = 0;
 let nextBlinkTime = frameTime + 3.47;
 let blinkTimer: ReturnType<typeof setTimeout> | undefined;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+let bubbleTimer: ReturnType<typeof setTimeout> | undefined;
+let dialectCursor = 0;
 
 function showNotice(message: string): void {
   noticeEl.textContent = message;
@@ -89,7 +102,21 @@ function showNotice(message: string): void {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
     noticeEl.hidden = true;
-  }, 1150);
+  }, 1250);
+}
+
+function showDialectBubble(spec: ToySpec): void {
+  if (!spec.dialect || !spec.dialect.length) return;
+  const line = spec.dialect[dialectCursor++ % spec.dialect.length];
+  bubbleEl.textContent = line;
+  bubbleEl.hidden = false;
+  bubbleEl.style.animation = 'none';
+  void bubbleEl.offsetWidth;
+  bubbleEl.style.animation = '';
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => {
+    bubbleEl.hidden = true;
+  }, 1900);
 }
 
 function updateCounter(increment: boolean): void {
@@ -118,14 +145,17 @@ function syncAuthUi(): void {
   const user = getCurrentUser();
   if (user) {
     authLabelEl.textContent = user.nickname;
-    authBtn.title = `${user.nickname}（${user.phoneMasked}）`;
+    authBtn.title = `${user.nickname}（${user.homeCity} · ${user.phoneMasked}）`;
   } else {
     authLabelEl.textContent = '登录';
     authBtn.title = '手机号授权登录';
   }
 }
 
-function createToyInstance(spec: ToySpec, id: number): ToyInstance {
+function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
+  const cached = instanceCache.get(spec.modelId);
+  if (cached) return cached;
+
   const parts = buildToyParts(spec.modelId);
   const scene = new THREE.Scene();
   const { params, make } = createToyMaterialFactory(spec.modelId);
@@ -138,30 +168,74 @@ function createToyInstance(spec: ToySpec, id: number): ToyInstance {
   button.className = 'toy';
   button.title = spec.name;
   button.setAttribute('aria-label', spec.name);
-  button.innerHTML =
-    '<canvas aria-hidden="true"></canvas><span><svg class="icon"><use href="#check"/></svg></span>';
-  button.addEventListener('click', () => selectToy(id));
-  trayEl.append(button);
+  button.innerHTML = `${spec.city ? `<span class="city-pill">${spec.city}</span>` : ''}<canvas aria-hidden="true"></canvas><span class="toy-check"><svg class="icon"><use href="#check"/></svg></span>`;
+  button.addEventListener('click', () => {
+    const idx = plazaToys.findIndex((t) => t.spec.modelId === spec.modelId);
+    if (idx >= 0) selectToy(idx);
+  });
 
-  const instance: ToyInstance = { spec, id, parts, params, scene, button };
-  stage.renderThumbnail(button.firstElementChild as HTMLCanvasElement, instance);
+  const instance: ToyInstance = { spec, id: spec.modelId, parts, params, scene, button };
+  stage.renderThumbnail(button.querySelector('canvas')!, instance);
+  instanceCache.set(spec.modelId, instance);
   return instance;
 }
 
-function selectToy(id: number, animate = true): void {
+function switchPlaza(category: ToyCategory, targetModelId?: number, animate = true): void {
+  activePlaza = category;
+  writeStorage('plaza', category);
+
+  plazaSwitchEl.querySelectorAll<HTMLButtonElement>('.plaza-tab').forEach((btn) => {
+    const isActive = btn.dataset.plaza === category;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+
+  const specs = category === 'city' ? CITY_TOY_SPECS : UNIVERSAL_TOY_SPECS;
+  plazaToys = specs.map((spec) => getOrCreateToyInstance(spec));
+
+  trayEl.innerHTML = '';
+  for (const toy of plazaToys) {
+    trayEl.append(toy.button);
+  }
+
+  let pickIdx = 0;
+  if (targetModelId !== undefined) {
+    const found = plazaToys.findIndex((t) => t.spec.modelId === targetModelId);
+    if (found >= 0) pickIdx = found;
+  } else {
+    const saved = readIntStorage(`toy.${category}`, 0, plazaToys.length - 1);
+    pickIdx = saved;
+  }
+
+  selectToy(pickIdx, animate);
+  requestAnimationFrame(syncTrayArrows);
+}
+
+function selectToyByModelId(modelId: number): void {
+  const spec = TOY_SPECS.find((s) => s.modelId === modelId);
+  if (!spec) return;
+  if (spec.category !== activePlaza) {
+    switchPlaza(spec.category, modelId, true);
+  } else {
+    const idx = plazaToys.findIndex((t) => t.spec.modelId === modelId);
+    if (idx >= 0) selectToy(idx, true);
+  }
+}
+
+function selectToy(index: number, animate = true): void {
   if (currentToy) {
     releaseAllPointers();
     currentToy.rig?.clear();
     if (animate) sound.tap();
   }
 
-  currentToy = toys[id];
+  currentToy = plazaToys[index];
   if (!currentToy.rig) {
     currentToy.rig = new SquishyRig(currentToy.parts);
   }
   currentToy.rig.mode = modeIndex;
 
-  toys.forEach((toy) => toy.button.setAttribute('aria-pressed', String(toy === currentToy)));
+  plazaToys.forEach((toy) => toy.button.setAttribute('aria-pressed', String(toy === currentToy)));
   currentToy.button.scrollIntoView({
     behavior: animate && !reducedMotion.matches ? 'smooth' : 'auto',
     inline: 'center',
@@ -176,9 +250,10 @@ function selectToy(id: number, animate = true): void {
   currentToy.scene.updateMatrixWorld(true);
   targetLook.set(0, 0);
   currentToy.params.look.value.set(0, 0);
+  bubbleEl.hidden = true;
 
   if (animate) showNotice(currentToy.spec.name);
-  writeStorage('toy', id);
+  writeStorage(`toy.${activePlaza}`, index);
   stage.resize(currentToy, stageEl.getBoundingClientRect());
   requestRender();
 }
@@ -282,7 +357,7 @@ function beginInteraction(
 
   if (hitPoint) {
     if (!silent && !canSqueezeToday()) {
-      modals.openRewardAdModal(true);
+      modals.openRewardAdModal(true, currentToy.spec.modelId);
       return;
     }
 
@@ -312,6 +387,7 @@ function beginInteraction(
       syncQuotaUi();
       updateCounter(true);
       sound.press(currentToy.spec.pitch);
+      showDialectBubble(currentToy.spec);
       if (++pressTipCount === 2) {
         moveHintEl.textContent = matchMedia('(pointer:coarse)').matches
           ? '双指捏合'
@@ -381,7 +457,7 @@ function endInteraction(id: ContactId, silent = false): void {
 function triggerSpaceSqueeze(): void {
   if (pointers.size) return;
   if (!canSqueezeToday()) {
-    modals.openRewardAdModal(true);
+    modals.openRewardAdModal(true, currentToy.spec.modelId);
     return;
   }
   const cx = stage.width / 2;
@@ -442,6 +518,16 @@ function bindEvents(): void {
     if (e.detail > 0 && target?.closest('button') && target.closest('button') !== modeBtn) {
       gameCanvas.focus({ preventScroll: true });
     }
+  });
+
+  plazaSwitchEl.querySelectorAll<HTMLButtonElement>('.plaza-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetPlaza = btn.dataset.plaza as ToyCategory;
+      if (targetPlaza !== activePlaza) {
+        sound.tap();
+        switchPlaza(targetPlaza, undefined, true);
+      }
+    });
   });
 
   gameCanvas.addEventListener('pointerdown', (e) => {
@@ -586,7 +672,7 @@ function bindEvents(): void {
 
   quotaBtn.addEventListener('click', () => {
     sound.tap();
-    modals.openRewardAdModal(getQuotaSnapshot().remaining === 0);
+    modals.openRewardAdModal(getQuotaSnapshot().remaining === 0, currentToy.spec.modelId);
   });
   rankBtn.addEventListener('click', () => {
     modals.openLeaderboardModal(currentToy.spec.modelId);
@@ -628,11 +714,12 @@ function bindEvents(): void {
     if (e.code === 'KeyM' && !e.repeat) soundBtn.click();
     if (e.key >= '1' && e.key <= '9' && e.key.length === 1 && !e.repeat) {
       const idx = Number(e.key) - 1;
-      if (idx < toys.length) selectToy(idx);
+      if (idx < plazaToys.length) selectToy(idx);
     }
     if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && !e.repeat) {
+      const curIdx = plazaToys.indexOf(currentToy);
       const delta = e.code === 'BracketRight' ? 1 : -1;
-      selectToy((currentToy.id + delta + toys.length) % toys.length);
+      selectToy((curIdx + delta + plazaToys.length) % plazaToys.length);
     }
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       e.preventDefault();
@@ -656,17 +743,13 @@ function bindEvents(): void {
 try {
   stage = new StageRenderer(gameCanvas);
   modals = new ModalController(modalRoot, {
-    onSelectModelId: (modelId) => {
-      const idx = toys.findIndex((t) => t.spec.modelId === modelId);
-      if (idx >= 0) selectToy(idx);
-    },
+    onSelectModelId: selectToyByModelId,
     onQuotaChanged: syncQuotaUi,
     onAuthChanged: syncAuthUi,
     onNotice: showNotice,
     onTapSound: () => sound.tap(),
   });
   void initAdService();
-  toys = TOY_SPECS.map(createToyInstance);
   bindEvents();
   updateCounter(false);
   syncAuthUi();
@@ -674,8 +757,7 @@ try {
   syncSoundUi();
   selectMode(modeIndex);
   fx.resize();
-  selectToy(readIntStorage('toy', 0, toys.length - 1), false);
-  requestAnimationFrame(syncTrayArrows);
+  switchPlaza(activePlaza, undefined, false);
   blinkTimer = setTimeout(requestRender, 3500);
 } catch (err) {
   console.error(err);

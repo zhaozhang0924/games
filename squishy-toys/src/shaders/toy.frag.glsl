@@ -8,6 +8,8 @@ uniform float blink;
 uniform float smile;
 uniform float stretch;
 uniform float joy;
+uniform sampler2D cityBadge;
+uniform float hasCityBadge;
 
 varying vec3 vN, vUnit, vRest, vWorld;
 varying float vAO;
@@ -231,6 +233,32 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
     float spot = mask(oval(vec2(p.x, p.y - .82), vec2(.40, .34))) * smoothstep(.22, .45, -p.z);
     c = mix(c, vec3(.11, .11, .13), spot);
   }
+  if (paint == 20 && hasCityBadge > .5 && u.z > .22) {
+    // City mascot shirt printed with crisp Chinese city name via CanvasTexture!
+    vec2 bUv = vec2(u.x / 1.18 + .5, u.y / .94 + .48);
+    if (bUv.x >= 0. && bUv.x <= 1. && bUv.y >= 0. && bUv.y <= 1.) {
+      vec4 badge = texture2D(cityBadge, bUv);
+      c = mix(c, badge.rgb, badge.a * smoothstep(.22, .38, u.z));
+    }
+  }
+  if (paint == 1 && modelId == 101 && p.z > .12) {
+    // Chengdu Huahua Panda: iconic tilted black oval eye patches!
+    vec2 ep = vec2(abs(p.x) - eye.x, p.y - eye.y);
+    vec2 rp = vec2(ep.x * .94 + ep.y * .34, -ep.x * .34 + ep.y * .94);
+    float patchM = mask(oval(rp, vec2(.24, .29)));
+    c = mix(c, vec3(.14, .14, .17), patchM);
+  }
+  if (paint == 1 && modelId == 104 && p.z > .12) {
+    // Harbin Taoxue Penguin: heart-shaped cream-white face mask!
+    float maskL = oval(vec2(abs(p.x) - .26, p.y - 1.62), vec2(.44, .46));
+    float maskB = oval(vec2(p.x, p.y - 1.38), vec2(.62, .42));
+    c = mix(c, vec3(1., .98, .95), mask(min(maskL, maskB)) * smoothstep(.12, .30, p.z));
+  }
+  if (paint == 1 && modelId == 109 && p.z > .12) {
+    // Guangzhou Cute Lion: festive cream face oval + golden brow trim!
+    float faceOv = mask(oval(vec2(p.x, p.y - 1.54), vec2(.82, .62))) * smoothstep(.12, .28, p.z);
+    c = mix(c, vec3(1., .96, .88), faceOv);
+  }
   return c;
 }
 
@@ -261,13 +289,14 @@ vec3 face(vec3 c, vec3 p) {
   // Eyes rendering
   vec2 cur = vec2(cp.x, cp.y / max(.13, eyeH));
   float d = length(cur / vec2(eyeRad, 1.));
-  if (modelId == 11) {
-    // Totoro big white round eyes with black pupils
+  if (modelId == 11 || modelId == 101 || modelId == 103 || modelId == 108) {
+    // White-sclera cartoon eyes (Totoro, Chengdu Panda over black patches, Lanzhou goofy Green Horse, Changsha Stinky Tofu)
     float sclera = mask(d - 1.15) * lid;
     c = mix(c, vec3(.32, .34, .37), mask(d - 1.24) * lid * .7);
     c = mix(c, vec3(.99, .99, .97), sclera);
-    float pupil = disc(cur - look * .18, .44);
-    float glint = disc(cur - vec2(-.14, .18), .14);
+    vec2 pOff = modelId == 103 ? vec2(-k * .22, .12) : vec2(0.);
+    float pupil = disc(cur - look * .18 - pOff, modelId == 103 ? .38 : .48);
+    float glint = disc(cur - pOff - vec2(-.14, .18), .16);
     vec3 eyeCol = mix(vec3(.12, .11, .12), vec3(1.), glint);
     c = mix(c, eyeCol, pupil * lid);
   } else if (modelId == 16 || modelId == 18) {
@@ -469,6 +498,26 @@ vec3 face(vec3 c, vec3 p) {
     vec2 browP = vec2(ep.x, ep.y - (1.68 - .24 * ep.x * ep.x));
     float brow = mask(abs(browP.y) - .11) * mask(abs(ep.x) - .68);
     c = mix(c, vec3(.12, .11, .13), brow * .92);
+  } else if (modelId >= 100 && modelId <= 115) {
+    // City mascots: beak birds (100,104,105,110,114) have 3D beaks; others get joyful cute smiles!
+    if (modelId != 100 && modelId != 104 && modelId != 105 && modelId != 110 && modelId != 114) {
+      vec3 lineInk = modelId == 108 ? vec3(1., .96, .92) : ink;
+      if (modelId == 103) {
+        // Lanzhou goofy Green Horse big toothy grin!
+        vec2 gm = m - vec2(0., -.14);
+        float grinD = oval(gm, vec2(.24, .09 + .04 * joy));
+        c = mix(c, vec3(1., .99, .96), mask(grinD) * mask(-gm.y - .01));
+        c = mix(c, ink, mask(abs(grinD) - .018) * mask(-gm.y - .01));
+      } else {
+        float w = .09;
+        float curve = length(vec2(m.x - w, m.y + .05));
+        float openM = ellipse(m - vec2(0., -.15), vec2(.085, .045 + .065 * joy)) * mask(w - curve) * mask(m.y + .055);
+        c = mix(c, vec3(.96, .46, .54), openM * (.35 + .65 * joy));
+        float smileLine = mask(abs(curve - w) - .019) * mask(m.y + .06);
+        smileLine = max(smileLine, disc(m - vec2(2. * w, -.066), .018));
+        c = mix(c, lineInk, smileLine);
+      }
+    }
   }
 
   return c;

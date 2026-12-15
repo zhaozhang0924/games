@@ -1,6 +1,13 @@
+export type ToyCategory = 'city' | 'universal';
+
 export interface ToySpec {
   readonly modelId: number;
+  readonly category: ToyCategory;
   readonly name: string;
+  readonly city?: string;
+  readonly dialect?: readonly string[];
+  readonly shirtColor?: string;
+  readonly shirtTextColor?: string;
   readonly body: string;
   readonly accent: string;
   readonly eye: readonly [number, number, number];
@@ -8,9 +15,237 @@ export interface ToySpec {
   readonly pitch: number;
 }
 
-export const TOY_SPECS: readonly ToySpec[] = [
+export const CITY_TOY_SPECS: readonly ToySpec[] = [
+  {
+    modelId: 100,
+    category: 'city',
+    city: '武汉',
+    name: '武汉·蒜鸟',
+    dialect: ['蒜鸟~ 蒜鸟~ 都不容易', '莫急嘛，蒜鸟蒜鸟~', '过早莫忘热干面！'],
+    shirtColor: '#ffe9f0',
+    shirtTextColor: '#d94872',
+    body: '#ffe66d',
+    accent: '#63c76a',
+    eye: [0.46, 1.54, 0.11],
+    size: [3.35, 3.1],
+    pitch: 505,
+  },
+  {
+    modelId: 101,
+    category: 'city',
+    city: '成都',
+    name: '成都·花花',
+    dialect: ['巴适得板，莫慌~', '慢点捏，我要吃笋笋', '来成都晒太阳咯！'],
+    shirtColor: '#dff7e8',
+    shirtTextColor: '#1f7a4c',
+    body: '#ffffff',
+    accent: '#23242b',
+    eye: [0.46, 1.56, 0.115],
+    size: [3.4, 2.95],
+    pitch: 360,
+  },
+  {
+    modelId: 102,
+    category: 'city',
+    city: '西安',
+    name: '西安·绒馍馍',
+    dialect: ['嘹扎咧！来个馍', '肥瘦相间，再浇勺汁~', '长安城里慢悠悠'],
+    shirtColor: '#ffece4',
+    shirtTextColor: '#c43e2b',
+    body: '#f7dba7',
+    accent: '#b65432',
+    eye: [0.48, 1.58, 0.11],
+    size: [3.45, 2.85],
+    pitch: 330,
+  },
+  {
+    modelId: 103,
+    category: 'city',
+    city: '兰州',
+    name: '兰州·绿马',
+    dialect: ['绿马护体，放轻松~', '踏飞燕咯，冲鸭！', '来碗牛肉面加肉！'],
+    shirtColor: '#fff4dc',
+    shirtTextColor: '#1f7a5c',
+    body: '#52c49c',
+    accent: '#2c8a6b',
+    eye: [0.45, 1.62, 0.118],
+    size: [3.4, 3.15],
+    pitch: 410,
+  },
+  {
+    modelId: 104,
+    category: 'city',
+    city: '哈尔滨',
+    name: '哈尔滨·淘学鹅',
+    dialect: ['嘎嘎解压，老铁！', '东北大鹅不怕冷~', '中央大街走起！'],
+    shirtColor: '#ffe3e6',
+    shirtTextColor: '#c82b44',
+    body: '#4f6e9a',
+    accent: '#ff9642',
+    eye: [0.44, 1.62, 0.11],
+    size: [3.35, 3.18],
+    pitch: 448,
+  },
+  {
+    modelId: 105,
+    category: 'city',
+    city: '南京',
+    name: '南京·盐水鸭',
+    dialect: ['阿要辣油啊~', '斩只鸭子带回家！', '梧桐大道慢慢走'],
+    shirtColor: '#e3f4f1',
+    shirtTextColor: '#276c6a',
+    body: '#fffaf0',
+    accent: '#ff9640',
+    eye: [0.46, 1.58, 0.11],
+    size: [3.4, 2.95],
+    pitch: 420,
+  },
+  {
+    modelId: 106,
+    category: 'city',
+    city: '苏州',
+    name: '苏州·蟹黄黄',
+    dialect: ['蛮灵格，慢慢捏~', '阳澄湖蟹黄满满！', '江南水乡软绵绵'],
+    shirtColor: '#fff6e0',
+    shirtTextColor: '#c84b22',
+    body: '#ff8a4c',
+    accent: '#e5522d',
+    eye: [0.46, 1.66, 0.112],
+    size: [3.65, 2.85],
+    pitch: 465,
+  },
+  {
+    modelId: 107,
+    category: 'city',
+    city: '重庆',
+    name: '重庆·火锅宝',
+    dialect: ['要得！巴适惨咯', '微辣是我最后的倔强', '雾都热辣小团子~'],
+    shirtColor: '#fff3d6',
+    shirtTextColor: '#c92a2a',
+    body: '#ff5c4d',
+    accent: '#ffcb47',
+    eye: [0.46, 1.54, 0.112],
+    size: [3.4, 3.08],
+    pitch: 385,
+  },
+  {
+    modelId: 108,
+    category: 'city',
+    city: '长沙',
+    name: '长沙·臭豆腐',
+    dialect: ['霸得蛮，恰口辣！', '闻着臭，捏着真香~', '五一广场冲榜咯'],
+    shirtColor: '#ffe3e6',
+    shirtTextColor: '#b92534',
+    body: '#3e3b42',
+    accent: '#ff4b4b',
+    eye: [0.45, 1.54, 0.115],
+    size: [3.35, 2.92],
+    pitch: 345,
+  },
+  {
+    modelId: 109,
+    category: 'city',
+    city: '广州',
+    name: '广州·小醒狮',
+    dialect: ['得闲饮茶，唔使急~', '醒狮一捏，好运来！', '靓仔靓女加油冲榜'],
+    shirtColor: '#fff2cc',
+    shirtTextColor: '#c42432',
+    body: '#ee3b45',
+    accent: '#ffd347',
+    eye: [0.47, 1.62, 0.118],
+    size: [3.45, 3.05],
+    pitch: 396,
+  },
+  {
+    modelId: 110,
+    category: 'city',
+    city: '杭州',
+    name: '杭州·荷花鸟',
+    dialect: ['西湖边吹吹风~', '荷花一开烦恼走开', '断桥软萌小肥啾'],
+    shirtColor: '#e2f7ee',
+    shirtTextColor: '#2d7a5b',
+    body: '#ffdbe6',
+    accent: '#ff7ea6',
+    eye: [0.45, 1.54, 0.11],
+    size: [3.35, 3.02],
+    pitch: 515,
+  },
+  {
+    modelId: 111,
+    category: 'city',
+    city: '北京',
+    name: '北京·御猫',
+    dialect: ['倍儿舒坦，没毛病！', '吃串糖葫芦歇会儿~', '宫里御猫求摸摸'],
+    shirtColor: '#fff1c7',
+    shirtTextColor: '#b9262d',
+    body: '#ffbf69',
+    accent: '#e33b3b',
+    eye: [0.46, 1.58, 0.112],
+    size: [3.5, 3.05],
+    pitch: 350,
+  },
+  {
+    modelId: 112,
+    category: 'city',
+    city: '上海',
+    name: '上海·生煎包',
+    dialect: ['老灵额，勿要焦虑~', '小心爆汁，轻轻捏！', '外滩晚风吹起来'],
+    shirtColor: '#e5f1ff',
+    shirtTextColor: '#3758a6',
+    body: '#fffaf2',
+    accent: '#e09a43',
+    eye: [0.46, 1.52, 0.11],
+    size: [3.35, 2.86],
+    pitch: 472,
+  },
+  {
+    modelId: 113,
+    category: 'city',
+    city: '青岛',
+    name: '青岛·蛤蜊哥',
+    dialect: ['哈啤酒，吃嘎啦！', '海风一吹，烦恼全飞', '青岛老铁来冲榜~'],
+    shirtColor: '#dff2ff',
+    shirtTextColor: '#21629e',
+    body: '#f7dfbe',
+    accent: '#63b7f5',
+    eye: [0.47, 1.54, 0.112],
+    size: [3.4, 2.95],
+    pitch: 405,
+  },
+  {
+    modelId: 114,
+    category: 'city',
+    city: '天津',
+    name: '天津·煎饼鹅',
+    dialect: ['嘛钱不钱的，乐呵乐呵！', '来套煎饼果子加蛋~', '海河边跳水去咯'],
+    shirtColor: '#fff2d1',
+    shirtTextColor: '#a65717',
+    body: '#ffffff',
+    accent: '#f4a835',
+    eye: [0.45, 1.62, 0.11],
+    size: [3.4, 3.08],
+    pitch: 432,
+  },
+  {
+    modelId: 115,
+    category: 'city',
+    city: '深圳',
+    name: '深圳·搞钱牛',
+    dialect: ['捏完继续搞钱！', '今日摸鱼，明日暴富~', '深圳速度冲第 1！'],
+    shirtColor: '#ffe7d6',
+    shirtTextColor: '#c94c1a',
+    body: '#f7c999',
+    accent: '#ffd33d',
+    eye: [0.47, 1.58, 0.112],
+    size: [3.45, 3.05],
+    pitch: 325,
+  },
+];
+
+export const UNIVERSAL_TOY_SPECS: readonly ToySpec[] = [
   {
     modelId: 18,
+    category: 'universal',
     name: '史努比',
     body: '#ffffff',
     accent: '#e63238',
@@ -20,6 +255,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 17,
+    category: 'universal',
     name: '爆笑虫子',
     body: '#eb2e28',
     accent: '#ffda2e',
@@ -29,6 +265,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 0,
+    category: 'universal',
     name: '奶油橘猫',
     body: '#fffaed',
     accent: '#ffae53',
@@ -38,6 +275,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 1,
+    category: 'universal',
     name: '草莓兔',
     body: '#ffd4dd',
     accent: '#f985a1',
@@ -47,6 +285,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 2,
+    category: 'universal',
     name: '蛋黄鸭',
     body: '#ffdf67',
     accent: '#ff9141',
@@ -56,6 +295,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 3,
+    category: 'universal',
     name: '薄荷龙',
     body: '#87e0be',
     accent: '#29bb9d',
@@ -65,6 +305,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 4,
+    category: 'universal',
     name: '芋泥章鱼',
     body: '#c5b3ff',
     accent: '#9170dc',
@@ -74,6 +315,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 5,
+    category: 'universal',
     name: '甜心少女',
     body: '#ffe4d4',
     accent: '#ff7599',
@@ -83,6 +325,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 6,
+    category: 'universal',
     name: '吉伊卡哇',
     body: '#fffdf9',
     accent: '#ffb0c4',
@@ -92,6 +335,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 7,
+    category: 'universal',
     name: '拉布布',
     body: '#fce4cf',
     accent: '#b98966',
@@ -101,6 +345,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 8,
+    category: 'universal',
     name: '皮卡丘',
     body: '#ffda3e',
     accent: '#ff4b4b',
@@ -110,6 +355,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 9,
+    category: 'universal',
     name: '月野兔',
     body: '#ffe6d8',
     accent: '#ffe052',
@@ -119,6 +365,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 10,
+    category: 'universal',
     name: '路飞',
     body: '#ffe2c8',
     accent: '#e53935',
@@ -128,6 +375,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 11,
+    category: 'universal',
     name: '龙猫',
     body: '#9398a0',
     accent: '#f5edd6',
@@ -137,6 +385,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 12,
+    category: 'universal',
     name: '樱桃小丸子',
     body: '#ffe3d2',
     accent: '#e64253',
@@ -146,6 +395,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 13,
+    category: 'universal',
     name: '贝蒂娃娃',
     body: '#ffe3d6',
     accent: '#e52b44',
@@ -155,6 +405,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 14,
+    category: 'universal',
     name: '井上织姬',
     body: '#ffe5d5',
     accent: '#f28238',
@@ -164,6 +415,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 15,
+    category: 'universal',
     name: '蛇姬汉库克',
     body: '#ffe6da',
     accent: '#c8203c',
@@ -173,6 +425,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
   },
   {
     modelId: 16,
+    category: 'universal',
     name: 'Hello Kitty',
     body: '#ffffff',
     accent: '#ef3248',
@@ -181,6 +434,8 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 505,
   },
 ];
+
+export const TOY_SPECS: readonly ToySpec[] = [...CITY_TOY_SPECS, ...UNIVERSAL_TOY_SPECS];
 
 export function getToySpecByModelId(modelId: number): ToySpec {
   const found = TOY_SPECS.find((s) => s.modelId === modelId);

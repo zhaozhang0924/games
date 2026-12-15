@@ -3,27 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#ffdadc" />
-    <title>捏捏乐 · 3D 软萌玩具</title>
+    <meta name="theme-color" content="#dceeff" />
+    <title>想你捏 · 3D 城市软萌公仔</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cg fill='%23ff7590'%3E%3Cellipse cx='18' cy='23' rx='12' ry='10'/%3E%3Ccircle cx='6' cy='13' r='4'/%3E%3Ccircle cx='18' cy='7' r='5'/%3E%3Ccircle cx='30' cy='13' r='4'/%3E%3C/g%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23e8f2ff'/%3E%3Cpath fill='%236c7bff' d='M18 28.5C11.8 24.3 7.5 20.6 7.5 15.8C7.5 11.4 12.8 9.7 18 14.3C23.2 9.7 28.5 11.4 28.5 15.8C28.5 20.6 24.2 24.3 18 28.5Z'/%3E%3C/svg%3E"
     />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <defs>
-        <symbol id="paw" viewBox="0 0 48 48">
-          <g fill="currentColor" stroke="none">
-            <ellipse cx="8" cy="20" rx="5.1" ry="7.2" transform="rotate(-28 8 20)" />
-            <ellipse cx="18" cy="10.7" rx="5.4" ry="7.5" transform="rotate(-12 18 11)" />
-            <ellipse cx="31" cy="11.3" rx="5.4" ry="7.5" transform="rotate(16 31 11)" />
-            <ellipse cx="40.4" cy="21" rx="5.1" ry="7.2" transform="rotate(26 40 21)" />
-            <path
-              d="M24 20C17 20 16.4 24.8 11 30.7C5.8 36.9 9.5 44.5 16.7 43.3Q24 41 31.3 43.3C38.5 44.5 42.2 36.9 37 30.7C31.6 24.8 31 20 24 20Z"
-            />
-          </g>
-        </symbol>
         <symbol id="heart" viewBox="0 0 24 24">
           <path
             fill="currentColor"
@@ -85,49 +74,52 @@
         id="game"
         tabindex="0"
         role="application"
-        aria-label="捏捏乐，用手指或鼠标按压、拉伸玩具。可按空格键双手挤压，方向键旋转，数字键选择玩具。"
+        aria-label="想你捏，用手指或鼠标按压、拉伸城市公仔和软萌玩具。可按空格键双手挤压，方向键旋转，数字键选择公仔。"
       ></canvas>
       <div id="stage" aria-hidden="true"></div>
       <canvas id="fx" aria-hidden="true"></canvas>
       <header>
-        <h1 aria-label="捏捏乐">
-          <svg viewBox="0 0 263 88" fill="none" aria-hidden="true">
+        <h1 aria-label="想你捏">
+          <svg viewBox="0 0 272 86" fill="none" aria-hidden="true">
             <defs>
-              <path
-                id="nie"
-                d="M2 14 17 13 M10 3 10.5 42Q10.5 47 5 45 M2 31 17 24 M24 1H46V22.5H24Z M26 11.75H44 M22 33H48 M35 28V44 M20 45H50"
-              />
-              <path id="le" d="M42 3Q34 6 11 7L7 22H45M27 14V42Q27 47 20 44M11.5 31 3 41M38 30 47 40" />
-              <g id="word" stroke-linejoin="round" stroke-linecap="round">
-                <use href="#nie" transform="translate(64 18) rotate(-6 26 24)" />
-                <use href="#nie" transform="translate(125 15) rotate(3 26 24)" />
-                <use href="#le" transform="translate(188 19) rotate(-6 26 24)" />
-              </g>
-              <linearGradient id="wordColor" x2="0" y2="1">
-                <stop stop-color="#ff94aa" />
-                <stop offset="1" stop-color="#ff5e82" />
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6c7bff" />
+                <stop offset="55%" stop-color="#986eff" />
+                <stop offset="100%" stop-color="#ff6b9e" />
+              </linearGradient>
+              <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff90b8" />
+                <stop offset="100%" stop-color="#ff5d94" />
               </linearGradient>
             </defs>
-            <use href="#word" stroke="#ed9a97" stroke-width="18" y="4" />
-            <use href="#word" stroke="#fffdf5" stroke-width="20" y="1" />
-            <use href="#word" stroke="#df4d73" stroke-width="6.85" y="1.05" />
-            <use href="#word" stroke="url(#wordColor)" stroke-width="6.8" />
-            <g transform="translate(4 21) rotate(-20 25 25)">
-              <use
-                href="#paw"
-                width="53"
-                height="53"
-                color="white"
-                style="transform: scale(1.16); transform-origin: 26px 26px"
+            <!-- Fluffy cloud-heart emblem -->
+            <g transform="translate(8 14)">
+              <path
+                d="M28 52C13 43 4 34 4 22C4 12 12 6 20 8C24 9 27 12 28 15C29 12 32 9 36 8C44 6 52 12 52 22C52 34 43 43 28 52Z"
+                fill="#ffffff"
+                stroke="#ffffff"
+                stroke-width="10"
+                stroke-linejoin="round"
               />
-              <use href="#paw" width="53" height="53" color="#ff7599" />
+              <path
+                d="M28 52C13 43 4 34 4 22C4 12 12 6 20 8C24 9 27 12 28 15C29 12 32 9 36 8C44 6 52 12 52 22C52 34 43 43 28 52Z"
+                fill="url(#cloudGrad)"
+              />
+              <ellipse cx="19" cy="22" rx="4.2" ry="2.6" transform="rotate(-25 19 22)" fill="#fff" opacity="0.65" />
             </g>
+            <!-- Soft rounded 3D logo typography: 想你捏 -->
+            <g font-family="ui-rounded, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-weight="900" font-size="48" letter-spacing="4">
+              <text x="72" y="61" fill="#8998d6" stroke="#8998d6" stroke-width="14" stroke-linejoin="round" opacity="0.45">想你捏</text>
+              <text x="72" y="57" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round">想你捏</text>
+              <text x="72" y="57" fill="url(#brandGrad)">想你捏</text>
+            </g>
+            <!-- Sparkles -->
             <path
-              d="M39 8Q40 18 49 20Q40 21 38 32Q37 22 28 20Q37 18 39 8Z M247 13Q247 23 256 25Q247 26 245 37Q244 27 235 25Q244 23 247 13Z"
-              stroke="#fffaf3"
-              stroke-width="4"
+              d="M57 10Q58 18 65 19Q58 20 56 28Q55 20 48 19Q55 18 57 10Z M255 15Q256 23 263 24Q256 25 254 33Q253 25 246 24Q253 23 255 15Z"
+              stroke="#ffffff"
+              stroke-width="3.5"
               stroke-linejoin="round"
-              fill="#ffcb40"
+              fill="#ffd652"
             />
           </svg>
         </h1>
@@ -138,7 +130,7 @@
           <div id="tally" class="ceramic" title="累计揉捏次数" aria-label="累计揉捏 0 次">
             <svg class="icon"><use href="#heart" /></svg><strong id="count">0</strong>
           </div>
-          <button id="rankBtn" class="ceramic circle" aria-label="排行榜" title="排行榜">
+          <button id="rankBtn" class="ceramic circle" aria-label="排行榜" title="全国城市榜 & 公仔榜">
             <svg class="icon"><use href="#trophy" /></svg>
           </button>
           <button id="authBtn" class="ceramic auth-pill" aria-label="手机号登录" title="手机号授权登录">
@@ -161,6 +153,15 @@
           </button>
         </div>
       </header>
+      <nav id="plazaSwitch" class="ceramic plaza-switch" role="tablist" aria-label="切换公仔广场">
+        <button type="button" class="plaza-tab active" data-plaza="city" aria-selected="true">
+          🏙️ 城市公仔
+        </button>
+        <button type="button" class="plaza-tab" data-plaza="universal" aria-selected="false">
+          🧸 通用广场
+        </button>
+      </nav>
+      <div id="bubble" class="ceramic dialect-bubble" role="status" hidden></div>
       <footer>
         <div class="material">
           <button

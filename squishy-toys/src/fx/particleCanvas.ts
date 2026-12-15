@@ -15,7 +15,7 @@ const AMBIENT_SPARKLES: readonly (readonly [number, number, number])[] = [
   [0.769, 0.815, 9],
 ];
 
-const PARTICLE_COLORS = ['#ff628e', '#fffaf1', '#ffd245', '#ff98ae', '#ffd864'] as const;
+const PARTICLE_COLORS = ['#6c7bff', '#ff82b2', '#ffd652', '#6fe3c1', '#fffdf6'] as const;
 
 interface BurstPiece {
   x: number;

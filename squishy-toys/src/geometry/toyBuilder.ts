@@ -7,6 +7,7 @@ import {
   type ToyPart,
 } from './primitives';
 import { buildAnimeCharacter } from './characters/anime';
+import { buildCityCharacter } from './characters/cities';
 import { createPartBuilderContext } from './characters/helpers';
 import { buildMascotCharacter } from './characters/mascots';
 
@@ -167,7 +168,7 @@ export function buildToyParts(modelId: number): ToyPart[] {
       8,
       [0.86, 2.15, 0.5, 0.302, 0.278, 0.154, 0.21],
     );
-  } else if (!buildMascotCharacter(modelId, ctx)) {
+  } else if (!buildCityCharacter(modelId, ctx) && !buildMascotCharacter(modelId, ctx)) {
     buildAnimeCharacter(modelId, ctx);
   }
 

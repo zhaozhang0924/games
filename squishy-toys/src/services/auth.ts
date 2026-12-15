@@ -5,6 +5,7 @@ export interface AuthUser {
   phone: string;
   phoneMasked: string;
   nickname: string;
+  homeCity: string;
   loginAt: number;
 }
 
@@ -37,7 +38,7 @@ function loadStoredUser(): AuthUser | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthUser;
     if (parsed && typeof parsed.id === 'string' && typeof parsed.phone === 'string') {
-      return parsed;
+      return { ...parsed, homeCity: parsed.homeCity || '武汉' };
     }
     return null;
   } catch {
@@ -104,6 +105,7 @@ export async function verifyPhoneLogin(
   phone: string,
   code: string,
   nicknameInput?: string,
+  homeCityInput = '武汉',
 ): Promise<{ ok: boolean; user?: AuthUser; error?: string }> {
   const cleanPhone = phone.trim();
   const cleanCode = code.trim();
@@ -120,13 +122,18 @@ export async function verifyPhoneLogin(
       const res = await fetch(`${API_BASE}/auth/sms/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: cleanPhone, code: cleanCode, nickname: nicknameInput?.trim() }),
+        body: JSON.stringify({
+          phone: cleanPhone,
+          code: cleanCode,
+          nickname: nicknameInput?.trim(),
+          homeCity: homeCityInput,
+        }),
       });
       if (!res.ok) {
         return { ok: false, error: '验证码错误或已过期' };
       }
       const data = (await res.json()) as { user: AuthUser };
-      saveUser(data.user);
+      saveUser({ ...data.user, homeCity: data.user.homeCity || homeCityInput });
       return { ok: true, user: data.user };
     } catch {
       return { ok: false, error: '登录请求失败，请检查网络' };
@@ -142,12 +149,13 @@ export async function verifyPhoneLogin(
     return { ok: false, error: '验证码错误或已过期，请先点击获取验证码' };
   }
 
-  const nick = nicknameInput?.trim() || `捏捏达人_${cleanPhone.slice(-4)}`;
+  const nick = nicknameInput?.trim() || `想你捏_${cleanPhone.slice(-4)}`;
   const user: AuthUser = {
     id: `u_${cleanPhone}`,
     phone: cleanPhone,
     phoneMasked: maskPhone(cleanPhone),
     nickname: nick.slice(0, 14),
+    homeCity: homeCityInput || '武汉',
     loginAt: Date.now(),
   };
   pendingOtp = null;
@@ -155,25 +163,33 @@ export async function verifyPhoneLogin(
   return { ok: true, user };
 }
 
-export function quickOneTapAuthorize(phone: string, nicknameInput?: string): AuthUser | null {
+export function quickOneTapAuthorize(
+  phone: string,
+  nicknameInput?: string,
+  homeCityInput = '武汉',
+): AuthUser | null {
   const clean = phone.trim();
   if (!isValidCnPhone(clean)) return null;
   const user: AuthUser = {
     id: `u_${clean}`,
     phone: clean,
     phoneMasked: maskPhone(clean),
-    nickname: (nicknameInput?.trim() || `捏捏达人_${clean.slice(-4)}`).slice(0, 14),
+    nickname: (nicknameInput?.trim() || `想你捏_${clean.slice(-4)}`).slice(0, 14),
+    homeCity: homeCityInput || '武汉',
     loginAt: Date.now(),
   };
   saveUser(user);
   return user;
 }
 
-export function updateNickname(newNickname: string): AuthUser | null {
+export function updateProfile(newNickname: string, newHomeCity?: string): AuthUser | null {
   if (!currentUser) return null;
-  const trimmed = newNickname.trim().slice(0, 14);
-  if (!trimmed) return currentUser;
-  const updated: AuthUser = { ...currentUser, nickname: trimmed };
+  const trimmed = newNickname.trim().slice(0, 14) || currentUser.nickname;
+  const updated: AuthUser = {
+    ...currentUser,
+    nickname: trimmed,
+    homeCity: newHomeCity || currentUser.homeCity,
+  };
   saveUser(updated);
   return updated;
 }

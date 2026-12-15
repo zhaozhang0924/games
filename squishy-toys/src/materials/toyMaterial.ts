@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getToySpecByModelId } from '../config/toys';
 import toyVertexShader from '../shaders/toy.vert.glsl?raw';
 import toyFragmentShader from '../shaders/toy.frag.glsl?raw';
+import { createCityBadgeTexture, getFallbackBadgeTexture } from './cityBadge';
 
 export interface ToyUniformParams {
   modelId: { value: number };
@@ -12,6 +13,8 @@ export interface ToyUniformParams {
   stretch: { value: number };
   blink: { value: number };
   look: { value: THREE.Vector2 };
+  cityBadge: { value: THREE.Texture };
+  hasCityBadge: { value: number };
 }
 
 export interface ToyMaterialFactory {
@@ -25,6 +28,14 @@ function toSrgbColor(hex: string): THREE.Color {
 
 export function createToyMaterialFactory(modelId: number): ToyMaterialFactory {
   const spec = getToySpecByModelId(modelId);
+  const badgeTex = spec.city
+    ? createCityBadgeTexture(
+        spec.city,
+        spec.shirtColor ?? '#fff7f2',
+        spec.shirtTextColor ?? '#5464d6',
+      )
+    : getFallbackBadgeTexture();
+
   const params: ToyUniformParams = {
     modelId: { value: modelId },
     accent: { value: toSrgbColor(spec.accent) },
@@ -34,6 +45,8 @@ export function createToyMaterialFactory(modelId: number): ToyMaterialFactory {
     stretch: { value: 0 },
     blink: { value: 0 },
     look: { value: new THREE.Vector2() },
+    cityBadge: { value: badgeTex },
+    hasCityBadge: { value: spec.city ? 1 : 0 },
   };
 
   return {
