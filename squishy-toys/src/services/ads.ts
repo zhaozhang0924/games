@@ -6,21 +6,51 @@ import {
   type RewardAdOptions,
 } from '@capacitor-community/admob';
 
-// Google official Android test Rewarded Video Ad Unit ID.
-// Replace VITE_ADMOB_REWARDED_ID in .env.production with your real AdMob Ad Unit ID to earn live revenue.
-const DEFAULT_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
-const REWARDED_AD_ID =
-  (import.meta.env.VITE_ADMOB_REWARDED_ID as string | undefined)?.trim() ||
-  DEFAULT_TEST_REWARDED_ID;
-const IS_TESTING_AD = REWARDED_AD_ID === DEFAULT_TEST_REWARDED_ID;
+// Google official test Rewarded Video Ad Unit IDs (Android & iOS).
+// Set VITE_ADMOB_REWARDED_ID (Android) & VITE_ADMOB_IOS_REWARDED_ID (iOS) in .env.production for live revenue.
+const ANDROID_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
+const IOS_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/1712485313';
+
+function getRewardedAdConfig(): { adId: string; isTesting: boolean } {
+  const platform = Capacitor.getPlatform();
+  if (platform === 'ios') {
+    const customIos = (import.meta.env.VITE_ADMOB_IOS_REWARDED_ID as string | undefined)?.trim();
+    const adId = customIos || IOS_TEST_REWARDED_ID;
+    return { adId, isTesting: adId === IOS_TEST_REWARDED_ID };
+  }
+  const customAndroid = (import.meta.env.VITE_ADMOB_REWARDED_ID as string | undefined)?.trim();
+  const adId = customAndroid || ANDROID_TEST_REWARDED_ID;
+  return { adId, isTesting: adId === ANDROID_TEST_REWARDED_ID };
+}
 
 let admobInitialized = false;
+let preferNonPersonalizedAds = false;
 
+/**
+ * Initializes native AdMob SDK.
+ * On iOS 14+, requests Apple's official App Tracking Transparency (ATT) permission first
+ * so ad serving complies with Apple App Store Review Guidelines & SKAdNetwork.
+ */
 export async function initAdService(): Promise<void> {
   if (!Capacitor.isNativePlatform() || admobInitialized) return;
+  const { isTesting } = getRewardedAdConfig();
+
   try {
+    if (Capacitor.getPlatform() === 'ios') {
+      try {
+        const statusInfo = await AdMob.trackingAuthorizationStatus();
+        if (statusInfo.status === 'notDetermined') {
+          await AdMob.requestTrackingAuthorization();
+        }
+        const afterInfo = await AdMob.trackingAuthorizationStatus();
+        preferNonPersonalizedAds = afterInfo.status !== 'authorized';
+      } catch (attErr) {
+        console.warn('[AdMob] iOS ATT request skipped:', attErr);
+      }
+    }
+
     await AdMob.initialize({
-      initializeForTesting: IS_TESTING_AD,
+      initializeForTesting: isTesting,
     });
     admobInitialized = true;
   } catch (err) {
@@ -46,6 +76,7 @@ export async function showNativeRewardedAd(): Promise<{
       await initAdService();
     }
 
+    const { adId, isTesting } = getRewardedAdConfig();
     let earned = false;
     const rewardListener = await AdMob.addListener(
       RewardAdPluginEvents.Rewarded,
@@ -56,8 +87,9 @@ export async function showNativeRewardedAd(): Promise<{
 
     try {
       const options: RewardAdOptions = {
-        adId: REWARDED_AD_ID,
-        isTesting: IS_TESTING_AD,
+        adId,
+        isTesting,
+        npa: preferNonPersonalizedAds,
       };
       await AdMob.prepareRewardVideoAd(options);
       await AdMob.showRewardVideoAd();

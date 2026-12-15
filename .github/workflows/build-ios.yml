@@ -1,0 +1,164 @@
+name: Build Squishy Toys iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'squishy-toys/**'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies & sync Capacitor iOS
+        working-directory: squishy-toys
+        env:
+          VITE_ADMOB_IOS_REWARDED_ID: ${{ secrets.VITE_ADMOB_IOS_REWARDED_ID }}
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+
+      - name: Inject production iOS AdMob App ID (if secret provided)
+        if: ${{ secrets.IOS_ADMOB_APP_ID != '' }}
+        working-directory: squishy-toys/ios/App
+        env:
+          IOS_ADMOB_APP_ID: ${{ secrets.IOS_ADMOB_APP_ID }}
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $IOS_ADMOB_APP_ID" App/Info.plist
+
+      - name: Install CocoaPods
+        working-directory: squishy-toys/ios/App
+        run: |
+          pod install --repo-update
+
+      - name: Build Signed App Store IPA (when Apple Developer secrets are configured)
+        if: ${{ secrets.APPLE_CERT_BASE64 != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' && secrets.APPLE_TEAM_ID != '' }}
+        working-directory: squishy-toys/ios/App
+        env:
+          APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -e
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          KEYCHAIN_PASS=$(openssl rand -base64 24)
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+          echo "$APPLE_CERT_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_PATH="$RUNNER_TEMP/appstore.mobileprovision"
+          echo "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            archive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>cn.zhaozhang0924.squishytoys</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export"
+
+          mkdir -p "$GITHUB_WORKSPACE/release-ios"
+          cp "$RUNNER_TEMP/export/App.ipa" "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-appstore.ipa"
+          ls -lh "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-appstore.ipa"
+
+      - name: Build Unsigned iOS IPA (fallback before Apple signing secrets are added)
+        if: ${{ secrets.APPLE_CERT_BASE64 == '' || secrets.APPLE_PROVISIONING_PROFILE_BASE64 == '' || secrets.APPLE_TEAM_ID == '' }}
+        working-directory: squishy-toys/ios/App
+        run: |
+          set -e
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS=""
+
+          mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/release-ios"
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/Payload/"
+          (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/release-ios/squishy-toys-ios-unsigned.ipa"
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: squishy-toys-ios-ipa
+          path: release-ios/*.ipa
+
+      - name: Publish iOS IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-ios"
+          TITLE="想你捏 iOS IPA v1.0"
+          NOTES="自动构建的「想你捏 · 3D 城市软萌公仔」iOS 安装包（v1.0，已内置 Sign in with Apple 苹果官方登录、ATT + SKAdNetwork 广告合规、隐私清单与 1024×1024 捏脸图标）。配置 Apple 开发者签名 Secrets 后将自动产出可直接上传 App Store Connect 的签名版 IPA。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-ios/*.ipa --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" release-ios/*.ipa \
+              --title "$TITLE" \
+              --notes "$NOTES"
+          fi

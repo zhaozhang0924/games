@@ -8,12 +8,16 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "cap:sync": "npm run build && npx cap sync android",
+    "cap:sync:ios": "npm run build && npx cap sync ios",
+    "cap:sync:all": "npm run build && npx cap sync android && npx cap sync ios",
     "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor-community/admob": "^6.2.0",
+    "@capacitor-community/apple-sign-in": "^6.0.0",
     "@capacitor/android": "^6.2.4",
     "@capacitor/core": "^6.2.4",
+    "@capacitor/ios": "^6.2.4",
     "three": "^0.174.0"
   },
   "devDependencies": {

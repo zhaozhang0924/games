@@ -2,8 +2,10 @@ import { CITY_SCENIC_MAP, getCityScenicInfo } from '../config/cityLandmarks';
 import { CITY_TOY_SPECS, TOY_SPECS, getToySpecByModelId } from '../config/toys';
 import { isNativeAdMobAvailable, showNativeRewardedAd } from '../services/ads';
 import {
+  deleteCurrentAccount,
   getCurrentUser,
   isValidCnPhone,
+  loginWithApple,
   logoutUser,
   sendPhoneOtp,
   updateProfile,
@@ -329,9 +331,16 @@ export class ModalController {
     ).join('');
 
     const body = this.renderShell(
-      '手机号授权登录 · 想你捏',
+      '账号授权登录 · 想你捏',
       `
         <p class="modal-sub">登录后同步你的城市打榜战绩、单品排行榜与每日 ${DAILY_FREE_LIMIT} 次免费额度。</p>
+        <button type="button" id="appleLoginBtn" class="btn-apple">
+          <svg class="apple-logo" viewBox="0 0 18 22" fill="currentColor" aria-hidden="true">
+            <path d="M14.7 11.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.8-3.5.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.1 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.3-.9-2.3-3.6zM12.3 4.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-.9 2.8 1 .1 2-.5 2.6-1.3z"/>
+          </svg>
+          <span>通过 Apple 登录</span>
+        </button>
+        <div class="auth-divider"><span>或使用手机号登录</span></div>
         <form class="auth-form" id="authForm" novalidate>
           <label class="field">
             <span>手机号 (+86)</span>
@@ -357,14 +366,15 @@ export class ModalController {
           </div>
           <label class="agree-row">
             <input id="authAgree" type="checkbox" checked />
-            <span>我已阅读并同意《用户协议》与《隐私政策》，授权绑定手机号</span>
+            <span>我已阅读并同意《用户协议》与《隐私政策》，授权绑定账号</span>
           </label>
           <div id="authError" class="form-error" hidden></div>
-          <button type="submit" class="btn-primary">立即授权登录</button>
+          <button type="submit" class="btn-primary">手机号授权登录</button>
         </form>
       `,
     );
 
+    const appleLoginBtn = body.querySelector<HTMLButtonElement>('#appleLoginBtn')!;
     const form = body.querySelector<HTMLFormElement>('#authForm')!;
     const phoneInput = body.querySelector<HTMLInputElement>('#authPhone')!;
     const codeInput = body.querySelector<HTMLInputElement>('#authCode')!;
@@ -379,6 +389,28 @@ export class ModalController {
       errBox.textContent = msg;
       errBox.hidden = false;
     };
+
+    appleLoginBtn.addEventListener('click', async () => {
+      errBox.hidden = true;
+      if (!agreeInput.checked) {
+        showErr('请先勾选同意用户协议与隐私政策');
+        return;
+      }
+      appleLoginBtn.disabled = true;
+      const res = await loginWithApple(citySelect.value);
+      appleLoginBtn.disabled = false;
+      if (res.cancelled) return;
+      if (!res.ok || !res.user) {
+        showErr(res.error || 'Apple 授权登录失败');
+        return;
+      }
+      syncUserProfileToLedger(res.user);
+      this.cb.onTapSound();
+      this.cb.onAuthChanged();
+      this.cb.onQuotaChanged();
+      this.cb.onNotice(`欢迎 ${res.user.nickname}（Apple ID 已登录）`);
+      this.close();
+    });
 
     sendOtpBtn.addEventListener('click', async () => {
       errBox.hidden = true;
@@ -470,7 +502,7 @@ export class ModalController {
           <div class="profile-avatar">${escapeHtml(user.nickname.slice(0, 1))}</div>
           <div class="profile-info">
             <strong>${escapeHtml(user.nickname)} <span class="city-tag">${escapeHtml(user.homeCity)}</span></strong>
-            <span>已授权手机：${escapeHtml(user.phoneMasked)}${myCityRow ? ` · ${user.homeCity}当前第 ${myCityRow.rank} 名` : ''}</span>
+            <span>${user.provider === 'apple' ? 'Apple ID：' : '已授权手机：'}${escapeHtml(user.phoneMasked)}${myCityRow ? ` · ${user.homeCity}当前第 ${myCityRow.rank} 名` : ''}</span>
           </div>
         </div>
         <div class="stat-grid">
@@ -500,7 +532,10 @@ export class ModalController {
         <div class="profile-actions">
           <button type="button" id="saveProfileBtn" class="btn-soft" style="width:100%">保存资料</button>
           <button type="button" id="openAdFromProfile" class="btn-primary">看广告领 +${AD_UNLOCK_BONUS} 次</button>
-          <button type="button" id="logoutBtn" class="btn-ghost">退出登录</button>
+          <div class="two-col">
+            <button type="button" id="logoutBtn" class="btn-ghost">退出登录</button>
+            <button type="button" id="deleteAccountBtn" class="btn-danger-ghost">注销账号</button>
+          </div>
         </div>
       `,
     );
@@ -527,6 +562,23 @@ export class ModalController {
       this.cb.onAuthChanged();
       this.cb.onQuotaChanged();
       this.cb.onNotice('已退出登录');
+      this.close();
+    });
+
+    const delBtn = body.querySelector<HTMLButtonElement>('#deleteAccountBtn');
+    let confirmDelete = false;
+    delBtn?.addEventListener('click', async () => {
+      if (!confirmDelete) {
+        confirmDelete = true;
+        delBtn.textContent = '确认注销？';
+        this.cb.onNotice('再次点击「确认注销」将清除本账号资料');
+        return;
+      }
+      await deleteCurrentAccount();
+      this.cb.onTapSound();
+      this.cb.onAuthChanged();
+      this.cb.onQuotaChanged();
+      this.cb.onNotice('账号已注销并清除本地数据');
       this.close();
     });
   }
