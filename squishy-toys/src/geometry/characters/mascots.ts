@@ -1,7 +1,93 @@
+import { createCurvedTube } from '../primitives';
 import type { PartBuilderContext } from './helpers';
 
 export function buildMascotCharacter(modelId: number, ctx: PartBuilderContext): boolean {
-  const { body, accent, addEllipsoid, addBody, mirror } = ctx;
+  const { body, accent, pushPart, addEllipsoid, addBody, mirror } = ctx;
+
+  if (modelId === 17) {
+    // 爆笑虫子 LARVA (Red & Yellow iconic duo!)
+    // --- Red (小红, left) ---
+    addEllipsoid([-0.68, 0.9, 0.0], [0.65, 0.9, 0.68], body, 1, {
+      rot: [0.05, 0.14, -0.07],
+      power: 0.92,
+      taper: 0.12,
+      segments: 136,
+      bands: 84,
+      ao: 0.24,
+    });
+    // Red curled lower tail end
+    addEllipsoid([-1.12, 0.34, -0.26], [0.42, 0.34, 0.44], '#df2621', 0, {
+      power: 0.92,
+      segments: 44,
+      bands: 28,
+      ao: 0.18,
+    });
+    // Red cute rounded nose bump
+    addEllipsoid([-0.68, 1.18, 0.67], [0.11, 0.08, 0.09], '#f23c34', 0, {
+      segments: 24,
+      bands: 16,
+      ao: 0.08,
+    });
+
+    // --- Yellow (小黄, right, taller with iconic twin antennae) ---
+    addEllipsoid([0.58, 1.14, 0.02], [0.72, 1.14, 0.72], accent, 17, {
+      rot: [0.04, -0.1, 0.06],
+      power: 0.92,
+      taper: 0.12,
+      segments: 144,
+      bands: 88,
+      ao: 0.24,
+    });
+    // Yellow curled lower tail end
+    addEllipsoid([1.06, 0.38, -0.28], [0.46, 0.36, 0.46], '#f5c822', 0, {
+      power: 0.92,
+      segments: 44,
+      bands: 28,
+      ao: 0.18,
+    });
+    // Yellow iconic twin wobbly antennae + tip bulbs
+    pushPart(
+      createCurvedTube(
+        [
+          [0.36, 2.22, 0.1],
+          [0.24, 2.54, 0.18],
+          [0.14, 2.78, 0.24],
+        ],
+        0.065,
+      ),
+      accent,
+      0,
+    );
+    addEllipsoid([0.13, 2.82, 0.25], [0.095, 0.095, 0.095], '#ffe147', 0, {
+      segments: 22,
+      bands: 16,
+      ao: 0.06,
+    });
+    pushPart(
+      createCurvedTube(
+        [
+          [0.76, 2.22, 0.08],
+          [0.9, 2.54, 0.16],
+          [1.02, 2.76, 0.22],
+        ],
+        0.065,
+      ),
+      accent,
+      0,
+    );
+    addEllipsoid([1.03, 2.8, 0.23], [0.095, 0.095, 0.095], '#ffe147', 0, {
+      segments: 22,
+      bands: 16,
+      ao: 0.06,
+    });
+    // Yellow rounded nose bump
+    addEllipsoid([0.58, 1.5, 0.73], [0.13, 0.095, 0.1], '#ffe34d', 0, {
+      segments: 24,
+      bands: 16,
+      ao: 0.08,
+    });
+    return true;
+  }
 
   if (modelId === 6) {
     // 吉伊卡哇 (Chiikawa)

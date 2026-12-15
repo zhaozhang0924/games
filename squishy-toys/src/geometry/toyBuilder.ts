@@ -1,4 +1,4 @@
-import { TOY_SPECS } from '../config/toys';
+import { getToySpecByModelId } from '../config/toys';
 import {
   TAU,
   bakeAnalyticalAO,
@@ -11,7 +11,7 @@ import { createPartBuilderContext } from './characters/helpers';
 import { buildMascotCharacter } from './characters/mascots';
 
 export function buildToyParts(modelId: number): ToyPart[] {
-  const { body, accent } = TOY_SPECS[modelId];
+  const { body, accent } = getToySpecByModelId(modelId);
   const parts: ToyPart[] = [];
   const ctx = createPartBuilderContext(body, accent, parts);
   const { pushPart, addEllipsoid, addBody, mirror } = ctx;

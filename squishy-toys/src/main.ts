@@ -94,9 +94,9 @@ function updateCounter(increment: boolean): void {
 }
 
 function createToyInstance(spec: ToySpec, id: number): ToyInstance {
-  const parts = buildToyParts(id);
+  const parts = buildToyParts(spec.modelId);
   const scene = new THREE.Scene();
-  const { params, make } = createToyMaterialFactory(id);
+  const { params, make } = createToyMaterialFactory(spec.modelId);
 
   for (const part of parts) {
     scene.add(new THREE.Mesh(part.geometry, make(part.color, part.paint)));

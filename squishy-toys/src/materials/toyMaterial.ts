@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TOY_SPECS } from '../config/toys';
+import { getToySpecByModelId } from '../config/toys';
 import toyVertexShader from '../shaders/toy.vert.glsl?raw';
 import toyFragmentShader from '../shaders/toy.frag.glsl?raw';
 
@@ -24,7 +24,7 @@ function toSrgbColor(hex: string): THREE.Color {
 }
 
 export function createToyMaterialFactory(modelId: number): ToyMaterialFactory {
-  const spec = TOY_SPECS[modelId];
+  const spec = getToySpecByModelId(modelId);
   const params: ToyUniformParams = {
     modelId: { value: modelId },
     accent: { value: toSrgbColor(spec.accent) },

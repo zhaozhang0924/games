@@ -130,7 +130,7 @@ export class StageRenderer {
     const [toyW, toyH] = toy.spec.size;
     const unitScale = size / Math.max(toyW, toyH + 0.59);
     this.setCamera(size, size, unitScale, size * 0.51 + toyH * unitScale * 0.404);
-    if (toy.id === 0) {
+    if (toy.spec.modelId === 0) {
       this.camera.position.x = 0.182;
     }
 

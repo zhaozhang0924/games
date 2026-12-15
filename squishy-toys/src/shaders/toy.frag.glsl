@@ -199,6 +199,20 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
       c = mix(c, vec3(.96, .79, .30), goldTrim);
     }
   }
+  if (modelId == 17 && (paint == 1 || paint == 17)) {
+    // Larva segmented warm cream-orange belly folds on lower front
+    float cx = paint == 1 ? -.68 : .58;
+    float maxY = paint == 1 ? .66 : .90;
+    float lx = p.x - cx;
+    if (p.z > .12 && p.y < maxY) {
+      float bellyMask = mask(oval(vec2(lx, p.y - maxY * .52), vec2(.44, maxY * .52))) * smoothstep(.12, .34, p.z);
+      float seg = .5 + .5 * sin(p.y * 28.);
+      vec3 bellyCol = paint == 1
+        ? mix(vec3(.96, .52, .24), vec3(1., .76, .48), seg)
+        : mix(vec3(.98, .72, .22), vec3(1., .92, .62), seg);
+      c = mix(c, bellyCol, bellyMask * .86);
+    }
+  }
   return c;
 }
 
@@ -437,6 +451,75 @@ vec3 face(vec3 c, vec3 p) {
   return c;
 }
 
+vec3 larvaFace(vec3 c, vec3 p, bool isYellow) {
+  vec2 center = isYellow ? vec2(.58, 1.56) : vec2(-.68, 1.24);
+  vec2 lp = p.xy - center;
+  float lx = abs(lp.x);
+  float s = sign(lp.x);
+  float closed = max(blink, smoothstep(.16, .59, smile));
+  float lid = 1. - smoothstep(.58, .91, closed);
+  float eyeH = max(.14, (1. - closed) * 1.05);
+
+  // Huge bulging white cartoon eyes (iconic Larva googly pair!)
+  vec2 eyeCenter = isYellow ? vec2(.22, .16) : vec2(.195, .14);
+  float eyeR = isYellow ? .22 : .195;
+  vec2 ep = vec2((lx - eyeCenter.x) * s, (lp.y - eyeCenter.y) / eyeH);
+  float ed = length(ep) / eyeR;
+
+  // Thin dark eye rim + bright white sclera
+  c = mix(c, vec3(.24, .10, .08), mask(ed - 1.09) * lid * .85);
+  c = mix(c, vec3(.995, .995, .98), mask(ed - 1.0) * lid);
+
+  // Goofy tracking pupils + crisp white highlights
+  vec2 pupilOff = look * .055 + (isYellow ? vec2(-s * .025, -.01) : vec2(-s * .018, .0));
+  float pupilR = isYellow ? .072 : .076;
+  vec2 pp = ep - pupilOff;
+  c = mix(c, vec3(.09, .08, .09), disc(pp, pupilR) * lid);
+  c = mix(c, vec3(1.), disc(pp - vec2(-.028, .032), .028) * lid);
+
+  // Happy / blink squeezed shut eyelid arches
+  float happy = sin(smile * 1.56);
+  float archY = eyeCenter.y + happy * (.055 - 1.4 * pow(lx - eyeCenter.x, 2.));
+  vec2 clp = vec2(max(0., abs(lx - eyeCenter.x) - eyeR * .72), lp.y - archY);
+  c = mix(c, vec3(.28, .11, .09), mask(length(clp) - .028) * smoothstep(.36, .85, closed));
+
+  // Eyebrows: mischievous slanted brows on Red, playful raised brows on Yellow
+  if (!isYellow) {
+    float browY = eyeCenter.y + eyeR + .02 + (lx - eyeCenter.x) * .28;
+    float brow = mask(abs(lp.y - browY) - .022) * mask(abs(lx - eyeCenter.x) - .17);
+    c = mix(c, vec3(.45, .07, .06), brow * .92);
+  } else {
+    float browY = eyeCenter.y + eyeR + .045 - .4 * pow(lx - eyeCenter.x, 2.);
+    float brow = mask(abs(lp.y - browY) - .018) * mask(abs(lx - eyeCenter.x) - .15);
+    c = mix(c, vec3(.65, .40, .08), brow * .78);
+  }
+
+  // Hilarious wide open cartoon mouth with teeth & pink tongue!
+  vec2 mp = lp - vec2(0., isYellow ? -.27 : -.24);
+  vec2 mRad = isYellow ? vec2(.34, .19 + .08 * joy) : vec2(.33, .17 + .075 * joy);
+  float md = oval(mp, mRad);
+  float mFill = mask(md);
+  float mRim = mask(abs(md) - .02);
+  c = mix(c, vec3(.38, .06, .10), mFill);
+
+  // Bright pink tongue inside lower mouth (Yellow sticks tongue out playfully!)
+  vec2 tonguePos = isYellow ? vec2(.11, -.13 - .03 * joy) : vec2(0., -.11 - .02 * joy);
+  vec2 tongueRad = isYellow ? vec2(.14, .12 + .03 * joy) : vec2(.19, .095);
+  float tongue = ellipse(mp - tonguePos, tongueRad);
+  float tongueArea = isYellow ? sat(tongue * (mFill + mask(mp.y + .06))) : tongue * mFill;
+  c = mix(c, vec3(1., .44, .56), tongueArea);
+
+  // Crisp white cartoon upper teeth row
+  float teeth = mFill * mask((mRad.y - .078) - mp.y) * mask(abs(mp.x) - mRad.x * .82);
+  c = mix(c, vec3(1., .99, .96), teeth);
+  // Subtle tooth divider ticks
+  float toothTick = mask(abs(fract(mp.x * 7.5 + .5) - .5) - .04) * teeth;
+  c = mix(c, vec3(.75, .68, .66), toothTick * .45);
+
+  c = mix(c, vec3(.28, .07, .07), mRim * .88);
+  return c;
+}
+
 void main() {
   vec3 n = normalize(vN);
   vec3 albedo = colorize(baseColor, vRest, vUnit);
@@ -470,6 +553,10 @@ void main() {
   float pores = fract(sin(dot(gl_FragCoord.xy, vec2(12.431, 72.217))) * 4328.545);
   c += (pores - .5) * .014;
 
-  if (paint == 1 && vRest.z > .23) c = face(c, vRest);
+  if (modelId == 17 && (paint == 1 || paint == 17) && vRest.z > .20) {
+    c = larvaFace(c, vRest, paint == 17);
+  } else if (paint == 1 && vRest.z > .23) {
+    c = face(c, vRest);
+  }
   gl_FragColor = vec4(c, 1.);
 }

@@ -1,4 +1,5 @@
 export interface ToySpec {
+  readonly modelId: number;
   readonly name: string;
   readonly body: string;
   readonly accent: string;
@@ -9,6 +10,16 @@ export interface ToySpec {
 
 export const TOY_SPECS: readonly ToySpec[] = [
   {
+    modelId: 17,
+    name: '爆笑虫子',
+    body: '#eb2e28',
+    accent: '#ffda2e',
+    eye: [0.22, 1.56, 0.115],
+    size: [3.55, 3.18],
+    pitch: 435,
+  },
+  {
+    modelId: 0,
     name: '奶油橘猫',
     body: '#fffaed',
     accent: '#ffae53',
@@ -17,6 +28,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 340,
   },
   {
+    modelId: 1,
     name: '草莓兔',
     body: '#ffd4dd',
     accent: '#f985a1',
@@ -25,6 +37,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 495,
   },
   {
+    modelId: 2,
     name: '蛋黄鸭',
     body: '#ffdf67',
     accent: '#ff9141',
@@ -33,6 +46,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 428,
   },
   {
+    modelId: 3,
     name: '薄荷龙',
     body: '#87e0be',
     accent: '#29bb9d',
@@ -41,6 +55,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 269,
   },
   {
+    modelId: 4,
     name: '芋泥章鱼',
     body: '#c5b3ff',
     accent: '#9170dc',
@@ -49,6 +64,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 383,
   },
   {
+    modelId: 5,
     name: '甜心少女',
     body: '#ffe4d4',
     accent: '#ff7599',
@@ -57,6 +73,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 462,
   },
   {
+    modelId: 6,
     name: '吉伊卡哇',
     body: '#fffdf9',
     accent: '#ffb0c4',
@@ -65,6 +82,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 520,
   },
   {
+    modelId: 7,
     name: '拉布布',
     body: '#fce4cf',
     accent: '#b98966',
@@ -73,6 +91,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 398,
   },
   {
+    modelId: 8,
     name: '皮卡丘',
     body: '#ffda3e',
     accent: '#ff4b4b',
@@ -81,6 +100,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 510,
   },
   {
+    modelId: 9,
     name: '月野兔',
     body: '#ffe6d8',
     accent: '#ffe052',
@@ -89,6 +109,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 478,
   },
   {
+    modelId: 10,
     name: '路飞',
     body: '#ffe2c8',
     accent: '#e53935',
@@ -97,6 +118,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 318,
   },
   {
+    modelId: 11,
     name: '龙猫',
     body: '#9398a0',
     accent: '#f5edd6',
@@ -105,6 +127,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 245,
   },
   {
+    modelId: 12,
     name: '樱桃小丸子',
     body: '#ffe3d2',
     accent: '#e64253',
@@ -113,6 +136,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 490,
   },
   {
+    modelId: 13,
     name: '贝蒂娃娃',
     body: '#ffe3d6',
     accent: '#e52b44',
@@ -121,6 +145,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 468,
   },
   {
+    modelId: 14,
     name: '井上织姬',
     body: '#ffe5d5',
     accent: '#f28238',
@@ -129,6 +154,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 455,
   },
   {
+    modelId: 15,
     name: '蛇姬汉库克',
     body: '#ffe6da',
     accent: '#c8203c',
@@ -137,6 +163,7 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 365,
   },
   {
+    modelId: 16,
     name: 'Hello Kitty',
     body: '#ffffff',
     accent: '#ef3248',
@@ -145,3 +172,11 @@ export const TOY_SPECS: readonly ToySpec[] = [
     pitch: 505,
   },
 ];
+
+export function getToySpecByModelId(modelId: number): ToySpec {
+  const found = TOY_SPECS.find((s) => s.modelId === modelId);
+  if (!found) {
+    throw new Error(`Unknown toy modelId: ${modelId}`);
+  }
+  return found;
+}
