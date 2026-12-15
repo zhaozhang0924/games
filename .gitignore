@@ -9,4 +9,10 @@ _site/
 */android/app/build/
 */android/local.properties
 */android/app/src/main/assets/public/
+**/appstore-assets/**/*.png
+**/appstore-assets/**/*.jpg
+**/appstore-assets/**/*.jpeg
+**/appstore-assets/**/*.webp
+**/appstore-assets/**/*.gif
+
 
