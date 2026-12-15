@@ -49,7 +49,6 @@ const scenicTitleEl = byId<HTMLElement>('scenicTitle');
 const spotPrevBtn = byId<HTMLButtonElement>('spotPrevBtn');
 const spotNextBtn = byId<HTMLButtonElement>('spotNextBtn');
 const spotCounterEl = byId<HTMLSpanElement>('spotCounter');
-const scenicMapOpenBtn = byId<HTMLButtonElement>('scenicMapOpenBtn');
 const scenicToggleBtn = byId<HTMLButtonElement>('scenicToggleBtn');
 const scenicDescEl = byId<HTMLParagraphElement>('scenicDesc');
 const scenicCameraEl = byId<HTMLElement>('scenicCamera');
@@ -873,9 +872,6 @@ function bindEvents(): void {
     modals.openRewardAdModal(getQuotaSnapshot().remaining === 0, currentToy.spec.modelId);
   });
   mapBtn.addEventListener('click', () => {
-    modals.openCityMapModal(currentToy.spec.modelId, currentSpotIndex);
-  });
-  scenicMapOpenBtn.addEventListener('click', () => {
     modals.openCityMapModal(currentToy.spec.modelId, currentSpotIndex);
   });
   spotPrevBtn.addEventListener('click', () => {

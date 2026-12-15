@@ -325,18 +325,6 @@ button:focus-visible {
   text-align: center;
 }
 
-.scenic-map-btn {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, #6c7bff, #9870ff);
-  box-shadow: 0 2px 6px rgba(108, 123, 255, 0.3);
-  white-space: nowrap;
-}
-
 .scenic-card-body {
   margin-top: 7px;
   padding-top: 7px;
