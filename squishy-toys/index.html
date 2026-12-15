@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#dceeff" />
-    <title>想你捏 · 3D 城市软萌公仔</title>
+    <title>SquishMe · 3D Plush & City Squishy Toys</title>
     <link rel="icon" type="image/png" href="./icon.png" />
   </head>
   <body>
@@ -75,13 +75,13 @@
         id="game"
         tabindex="0"
         role="application"
-        aria-label="想你捏，用手指或鼠标按压、拉伸城市公仔和软萌玩具。可按空格键双手挤压，方向键旋转，数字键选择公仔。"
+        aria-label="SquishMe 3D squishy toys. Press and drag to squish or stretch, drag empty space to rotate, Space to double-squeeze, number keys to switch toys."
       ></canvas>
       <div id="stage" aria-hidden="true"></div>
       <canvas id="fx" aria-hidden="true"></canvas>
       <header>
-        <h1 aria-label="想你捏">
-          <svg viewBox="0 0 272 86" fill="none" aria-hidden="true">
+        <h1 aria-label="SquishMe">
+          <svg viewBox="0 0 326 86" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#6c7bff" />
@@ -108,15 +108,15 @@
               />
               <ellipse cx="19" cy="22" rx="4.2" ry="2.6" transform="rotate(-25 19 22)" fill="#fff" opacity="0.65" />
             </g>
-            <!-- Soft rounded 3D logo typography: 想你捏 -->
-            <g font-family="ui-rounded, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-weight="900" font-size="48" letter-spacing="4">
-              <text x="72" y="61" fill="#8998d6" stroke="#8998d6" stroke-width="14" stroke-linejoin="round" opacity="0.45">想你捏</text>
-              <text x="72" y="57" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round">想你捏</text>
-              <text x="72" y="57" fill="url(#brandGrad)">想你捏</text>
+            <!-- Soft rounded 3D logo typography: SquishMe -->
+            <g font-family="ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif" font-weight="900" font-size="44" letter-spacing="0.5">
+              <text x="70" y="60" fill="#8998d6" stroke="#8998d6" stroke-width="13" stroke-linejoin="round" opacity="0.45">SquishMe</text>
+              <text x="70" y="56" fill="#ffffff" stroke="#ffffff" stroke-width="13" stroke-linejoin="round">SquishMe</text>
+              <text x="70" y="56" fill="url(#brandGrad)">SquishMe</text>
             </g>
             <!-- Sparkles -->
             <path
-              d="M57 10Q58 18 65 19Q58 20 56 28Q55 20 48 19Q55 18 57 10Z M255 15Q256 23 263 24Q256 25 254 33Q253 25 246 24Q253 23 255 15Z"
+              d="M57 10Q58 18 65 19Q58 20 56 28Q55 20 48 19Q55 18 57 10Z M306 14Q307 22 314 23Q307 24 305 32Q304 24 297 23Q304 22 306 14Z"
               stroke="#ffffff"
               stroke-width="3.5"
               stroke-linejoin="round"
@@ -125,44 +125,44 @@
           </svg>
         </h1>
         <div class="utilities">
-          <button id="quotaBtn" class="ceramic quota-pill" title="今日剩余揉捏次数（点击看广告解锁更多）">
+          <button id="quotaBtn" class="ceramic quota-pill" title="Daily squishes left (tap to watch ad for +50)">
             <svg class="icon"><use href="#bolt" /></svg><span id="quotaText">100/100</span>
           </button>
-          <div id="tally" class="ceramic" title="累计揉捏次数" aria-label="累计揉捏 0 次">
+          <div id="tally" class="ceramic" title="Total squishes" aria-label="Total squishes: 0">
             <svg class="icon"><use href="#heart" /></svg><strong id="count">0</strong>
           </div>
-          <button id="mapBtn" class="ceramic circle" aria-label="城市地图" title="全国 37 城 & 景点地图">
+          <button id="mapBtn" class="ceramic circle" aria-label="City Map" title="37-City Scenic Map">
             <svg class="icon"><use href="#map-icon" /></svg>
           </button>
-          <button id="rankBtn" class="ceramic circle" aria-label="排行榜" title="全国城市榜 & 公仔榜">
+          <button id="rankBtn" class="ceramic circle" aria-label="Leaderboard" title="City & Toy Leaderboards">
             <svg class="icon"><use href="#trophy" /></svg>
           </button>
-          <button id="authBtn" class="ceramic auth-pill" aria-label="手机号登录" title="手机号授权登录">
-            <svg class="icon"><use href="#user-icon" /></svg><span id="authLabel">登录</span>
+          <button id="authBtn" class="ceramic auth-pill" aria-label="Sign In" title="Sign In">
+            <svg class="icon"><use href="#user-icon" /></svg><span id="authLabel">Sign In</span>
           </button>
           <button
             id="sound"
             class="ceramic circle"
-            aria-label="音效"
+            aria-label="Sound"
             aria-pressed="true"
-            title="关闭音效 (M)"
+            title="Mute Sound (M)"
           >
             <svg class="icon">
               <use href="#speaker" />
               <use id="soundmark" href="#waves" />
             </svg>
           </button>
-          <button id="full" class="ceramic circle" aria-label="全屏" title="全屏">
+          <button id="full" class="ceramic circle" aria-label="Fullscreen" title="Fullscreen">
             <svg class="icon"><use id="fullmark" href="#expand" /></svg>
           </button>
         </div>
       </header>
-      <nav id="plazaSwitch" class="ceramic plaza-switch" role="tablist" aria-label="切换公仔广场">
+      <nav id="plazaSwitch" class="ceramic plaza-switch" role="tablist" aria-label="Switch Toy Plaza">
         <button type="button" class="plaza-tab active" data-plaza="city" aria-selected="true">
-          🏙️ 城市公仔
+          🏙️ City Plush
         </button>
         <button type="button" class="plaza-tab" data-plaza="universal" aria-selected="false">
-          🧸 通用广场
+          🧸 Toy Plaza
         </button>
       </nav>
       <div id="bubble" class="ceramic dialect-bubble" role="status" hidden></div>
@@ -173,39 +173,39 @@
             class="ceramic pill"
             aria-expanded="false"
             aria-controls="modes"
-            title="回弹手感"
+            title="Squish Feel"
           >
-            <svg class="icon"><use href="#speed-icon" /></svg><span id="feeling">软糯</span
+            <svg class="icon"><use href="#speed-icon" /></svg><span id="feeling">Soft</span
             ><svg class="icon twist"><use href="#chevron" /></svg>
           </button>
-          <div id="modes" class="ceramic" hidden role="group" aria-label="回弹手感"></div>
+          <div id="modes" class="ceramic" hidden role="group" aria-label="Squish Feel"></div>
         </div>
         <div class="tray-wrap">
           <button
             id="trayPrev"
             class="ceramic nav-arrow prev"
-            aria-label="向左滑动角色"
-            title="向左滑动"
+            aria-label="Scroll toys left"
+            title="Scroll left"
           >
             <svg class="icon"><use href="#chevron" /></svg>
           </button>
-          <div id="tray" role="group" aria-label="选择玩具"></div>
+          <div id="tray" role="group" aria-label="Choose a toy"></div>
           <button
             id="trayNext"
             class="ceramic nav-arrow next"
-            aria-label="向右滑动角色"
-            title="向右滑动"
+            aria-label="Scroll toys right"
+            title="Scroll right"
           >
             <svg class="icon"><use href="#chevron" /></svg>
           </button>
         </div>
-        <button class="ceramic pill" id="reset" title="恢复原形 (R)">
-          <svg class="icon"><use href="#reset-icon" /></svg>复原
+        <button class="ceramic pill" id="reset" title="Reset shape (R)">
+          <svg class="icon"><use href="#reset-icon" /></svg>Reset
         </button>
       </footer>
       <div id="hint">
         <svg class="icon" viewBox="0 0 28 28"><use href="#hand" /></svg
-        ><span>按住揉捏<i>·</i><b id="moveHint">拖动拉伸</b><i>·</i>滑动空白处旋转</span>
+        ><span>Hold to squish<i>·</i><b id="moveHint">Drag to stretch</b><i>·</i>Drag space to rotate</span>
       </div>
       <div id="notice" class="ceramic" role="status" hidden></div>
       <div id="modalRoot" class="modal-backdrop" hidden></div>

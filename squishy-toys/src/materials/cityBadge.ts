@@ -61,28 +61,37 @@ export function createCityBadgeTexture(
   ctx.stroke();
   ctx.restore();
 
-  // Bold rounded Chinese city name (scales cleanly for 2, 3, or 4 character cities)
-  const fontSize = cityName.length >= 4 ? 78 : cityName.length === 3 ? 98 : 132;
-  ctx.font = `900 ${fontSize}px ui-rounded, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
+  // Auto-fit bold rounded English city label inside the stitched chest patch
+  const label = cityName.toUpperCase();
+  const maxTextW = w - 64;
+  let fontSize = label.length <= 5 ? 92 : label.length <= 8 ? 72 : 56;
+  const setFont = (sz: number) => {
+    ctx.font = `900 ${sz}px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif`;
+  };
+  setFont(fontSize);
+  while (fontSize > 34 && ctx.measureText(label).width > maxTextW) {
+    fontSize -= 4;
+    setFont(fontSize);
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   // Soft white outline for high legibility
-  ctx.lineWidth = cityName.length >= 4 ? 10 : 14;
+  ctx.lineWidth = Math.max(8, Math.round(fontSize * 0.14));
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(cityName, canvas.width / 2, canvas.height / 2 + 4);
+  ctx.strokeText(label, canvas.width / 2, canvas.height / 2 + 3);
 
   ctx.fillStyle = textColor;
-  ctx.fillText(cityName, canvas.width / 2, canvas.height / 2 + 4);
+  ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 3);
 
-  // Tiny decorative sparkles flanking the city name (only for 2-3 char cities so 4-char stays spacious)
-  if (cityName.length <= 3) {
+  // Tiny decorative dots flanking short city labels
+  if (ctx.measureText(label).width < maxTextW - 44) {
     ctx.fillStyle = textColor;
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.45;
     ctx.beginPath();
-    ctx.arc(padX + 42, canvas.height / 2, 6, 0, Math.PI * 2);
-    ctx.arc(canvas.width - padX - 42, canvas.height / 2, 6, 0, Math.PI * 2);
+    ctx.arc(padX + 34, canvas.height / 2, 5, 0, Math.PI * 2);
+    ctx.arc(canvas.width - padX - 34, canvas.height / 2, 5, 0, Math.PI * 2);
     ctx.fill();
   }
 

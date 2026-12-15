@@ -6,9 +6,9 @@ export interface FeelMode {
 }
 
 export const FEEL_MODES: readonly FeelMode[] = [
-  { label: '慢回弹', k: 3.14, damping: 1, press: 0.78 },
-  { label: '软糯', k: 8.1, damping: 0.58, press: 0.718 },
-  { label: '超Q弹', k: 15.4, damping: 0.26, press: 0.641 },
+  { label: 'Slow Rise', k: 3.14, damping: 1, press: 0.78 },
+  { label: 'Soft', k: 8.1, damping: 0.58, press: 0.718 },
+  { label: 'Bouncy', k: 15.4, damping: 0.26, press: 0.641 },
 ];
 
 export const LATTICE_X = 31;

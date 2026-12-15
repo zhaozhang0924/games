@@ -57,16 +57,16 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim
 
 const SEED_PLAYERS: readonly { id: string; nickname: string; phoneMasked: string; seed: number }[] =
   [
-    { id: 'bot_1', nickname: '软糖小猫', phoneMasked: '138****2910', seed: 101 },
-    { id: 'bot_2', nickname: '史努比狂粉', phoneMasked: '139****8842', seed: 207 },
-    { id: 'bot_3', nickname: '芋泥波波奶茶', phoneMasked: '186****5134', seed: 313 },
-    { id: 'bot_4', nickname: '摸鱼解压王', phoneMasked: '150****7721', seed: 419 },
-    { id: 'bot_5', nickname: '拉布布收藏家', phoneMasked: '177****6093', seed: 523 },
-    { id: 'bot_6', nickname: '爆笑虫子迷', phoneMasked: '135****4418', seed: 631 },
-    { id: 'bot_7', nickname: '海贼王路飞粉', phoneMasked: '188****1295', seed: 739 },
-    { id: 'bot_8', nickname: '吉伊卡哇妈妈', phoneMasked: '152****9560', seed: 853 },
-    { id: 'bot_9', nickname: '草莓大福酱', phoneMasked: '131****3307', seed: 967 },
-    { id: 'bot_10', nickname: '捏捏乐冠军', phoneMasked: '159****7044', seed: 1087 },
+    { id: 'bot_1', nickname: 'MochiCat', phoneMasked: 'Apple ID', seed: 101 },
+    { id: 'bot_2', nickname: 'SnoopyFan', phoneMasked: 'Apple ID', seed: 207 },
+    { id: 'bot_3', nickname: 'BobaLover', phoneMasked: 'Apple ID', seed: 313 },
+    { id: 'bot_4', nickname: 'SquishKing', phoneMasked: 'Apple ID', seed: 419 },
+    { id: 'bot_5', nickname: 'LabubuClub', phoneMasked: 'Apple ID', seed: 523 },
+    { id: 'bot_6', nickname: 'LarvaBuddy', phoneMasked: 'Apple ID', seed: 631 },
+    { id: 'bot_7', nickname: 'LuffyCrew', phoneMasked: 'Apple ID', seed: 739 },
+    { id: 'bot_8', nickname: 'ChiikawaJoy', phoneMasked: 'Apple ID', seed: 853 },
+    { id: 'bot_9', nickname: 'BerryMochi', phoneMasked: 'Apple ID', seed: 967 },
+    { id: 'bot_10', nickname: 'PlushChamp', phoneMasked: 'Apple ID', seed: 1087 },
   ];
 
 function deterministicScore(seed: number, modelId: number): number {
@@ -157,8 +157,8 @@ export function recordToySqueeze(modelId: number): void {
   if (!ledger[userId]) {
     ledger[userId] = {
       id: userId,
-      nickname: user ? user.nickname : '游客玩家',
-      phoneMasked: user ? user.phoneMasked : '未绑定手机',
+      nickname: user ? user.nickname : 'Guest',
+      phoneMasked: user ? user.phoneMasked : 'Guest Account',
       counts: {},
     };
   } else if (user) {

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">想你捏</string>
-    <string name="title_activity_main">想你捏</string>
+    <string name="app_name">SquishMe</string>
+    <string name="title_activity_main">SquishMe</string>
     <string name="package_name">cn.zhaozhang0924.squishytoys</string>
     <string name="custom_url_scheme">cn.zhaozhang0924.squishytoys</string>
 </resources>

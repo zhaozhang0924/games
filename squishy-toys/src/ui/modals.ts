@@ -4,7 +4,7 @@ import { isNativeAdMobAvailable, showNativeRewardedAd } from '../services/ads';
 import {
   deleteCurrentAccount,
   getCurrentUser,
-  isValidCnPhone,
+  isValidPhone,
   loginWithApple,
   logoutUser,
   sendPhoneOtp,
@@ -36,17 +36,17 @@ export interface ModalCallbacks {
 
 const AD_SPONSORS = [
   {
-    brand: '想你捏 · 城市打榜助力',
-    title: '为你的家乡城市再冲 +50 次！',
-    desc: '看完激励视频立即解锁 +50 次揉捏次数，助你的城市公仔登上全国城市榜第 1 名！',
-    cta: '激励视频广告 · 看完自动发放额度',
+    brand: 'SquishMe · City Boost',
+    title: 'Unlock +50 Squishes for Your City!',
+    desc: 'Finish watching this rewarded video to instantly unlock +50 squishes and push your favorite city mascot to #1!',
+    cta: 'Rewarded Video Ad · Auto-credits on completion',
     bg: 'linear-gradient(135deg, #6c7bff 0%, #9b8cff 52%, #ff8fb8 100%)',
   },
   {
-    brand: '想你捏 · 软萌文创星球',
-    title: '37 城网红公仔 + 19 款经典软萌公仔',
-    desc: '武汉蒜鸟、成都花花、西安绒馍馍全员在线，免费解锁额度畅玩解压！',
-    cta: '广告播放结束立即到账 +50 次',
+    brand: 'SquishMe · Plush World',
+    title: '37 City Mascots + 19 Classic Squishies',
+    desc: 'Wuhan Garlic Bird, Chengdu Huahua Panda, Xi’an Plush Bun & more—unlock extra squishes anytime!',
+    cta: 'Bonus +50 squishes granted when timer finishes',
     bg: 'linear-gradient(135deg, #54b4ff 0%, #7f8cff 52%, #7ee6c8 100%)',
   },
 ];
@@ -107,7 +107,7 @@ export class ModalController {
           <h2>${title}</h2>
           ${
             closable
-              ? '<button type="button" class="modal-close" aria-label="关闭"><svg class="icon"><use href="#close-icon"/></svg></button>'
+              ? '<button type="button" class="modal-close" aria-label="Close"><svg class="icon"><use href="#close-icon"/></svg></button>'
               : ''
           }
         </div>
@@ -127,20 +127,31 @@ export class ModalController {
     let activeView: 'city' | 'china' = getCityScenicInfo(initialModelId) ? 'city' : 'china';
     let focusModelId = getCityScenicInfo(initialModelId) ? initialModelId : 100;
     let activeSpot = initialSpotIndex;
-    let activeRegion = '全部';
+    let activeRegion = 'All';
 
-    const regions = ['全部', '直辖市', '港澳台', '华中', '华东', '华南', '西南', '西北', '华北', '东北'];
+    const regions = [
+      'All',
+      'Municipalities',
+      'HK/MO/TW',
+      'Central',
+      'East',
+      'South',
+      'Southwest',
+      'Northwest',
+      'North',
+      'Northeast',
+    ];
 
     const render = (): void => {
       const info = getCityScenicInfo(focusModelId) ?? CITY_SCENIC_MAP[100];
       const spot = info.spots[activeSpot] ?? info.spots[0];
 
       const body = this.renderShell(
-        activeView === 'city' ? `${info.city} · 景点打卡地图` : '全国 37 城文旅地图',
+        activeView === 'city' ? `${info.city} · Scenic Guide` : '37-City Travel Map',
         `
           <div class="rank-tabs" style="grid-template-columns:1fr 1fr" role="tablist">
-            <button type="button" class="tab-btn ${activeView === 'city' ? 'active' : ''}" data-view="city">📍 ${escapeHtml(info.city)}景点地图</button>
-            <button type="button" class="tab-btn ${activeView === 'china' ? 'active' : ''}" data-view="china">🗺️ 全国 37 城地图</button>
+            <button type="button" class="tab-btn ${activeView === 'city' ? 'active' : ''}" data-view="city">📍 ${escapeHtml(info.city)} Spots</button>
+            <button type="button" class="tab-btn ${activeView === 'china' ? 'active' : ''}" data-view="china">🗺️ All 37 Cities</button>
           </div>
           <div id="mapBody"></div>
         `,
@@ -190,11 +201,11 @@ export class ModalController {
             <p>${escapeHtml(spot.desc)}</p>
             <div class="spot-guide-box">
               <div class="spot-guide-row">
-                <span class="guide-label">📷 推荐机位</span>
+                <span class="guide-label">📷 Photo Spot</span>
                 <span class="guide-val">${escapeHtml(spot.cameraSpot)}</span>
               </div>
               <div class="spot-guide-row">
-                <span class="guide-label">⏰ 最佳时段</span>
+                <span class="guide-label">⏰ Best Time</span>
                 <span class="guide-val">${escapeHtml(spot.bestTime)}</span>
               </div>
             </div>
@@ -211,7 +222,7 @@ export class ModalController {
               .join('')}
           </div>
           <button type="button" id="enterCityPlayBtn" class="btn-primary" style="margin-top:10px">
-            在「${escapeHtml(spot.name)}」揉捏 ${escapeHtml(getToySpecByModelId(info.modelId).name)}
+            Squish ${escapeHtml(getToySpecByModelId(info.modelId).name)} Here
           </button>
         `;
 
@@ -235,7 +246,7 @@ export class ModalController {
         })).filter((item) => item.scenic);
 
         const filtered =
-          activeRegion === '全部'
+          activeRegion === 'All'
             ? allCities
             : allCities.filter((item) => item.scenic.region === activeRegion);
 
@@ -325,51 +336,51 @@ export class ModalController {
       return;
     }
 
-    const cityOptions = CITY_TOY_SPECS.map(
-      (s) =>
-        `<option value="${s.city}">${s.city}${s.province ? ` · ${s.province}` : ''}（${s.name.split('·')[1]}）</option>`,
-    ).join('');
+    const cityOptions = CITY_TOY_SPECS.map((s) => {
+      const mascot = s.name.split('·')[1]?.trim() || s.name;
+      return `<option value="${s.city}">${s.city} (${mascot})</option>`;
+    }).join('');
 
     const body = this.renderShell(
-      '账号授权登录 · 想你捏',
+      'Sign In · SquishMe',
       `
-        <p class="modal-sub">登录后同步你的城市打榜战绩、单品排行榜与每日 ${DAILY_FREE_LIMIT} 次免费额度。</p>
+        <p class="modal-sub">Sign in to sync your city rank, toy stats, and daily ${DAILY_FREE_LIMIT} free squishes.</p>
         <button type="button" id="appleLoginBtn" class="btn-apple">
           <svg class="apple-logo" viewBox="0 0 18 22" fill="currentColor" aria-hidden="true">
             <path d="M14.7 11.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.8-3.5.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.1 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.3-.9-2.3-3.6zM12.3 4.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-.9 2.8 1 .1 2-.5 2.6-1.3z"/>
           </svg>
-          <span>通过 Apple 登录</span>
+          <span>Sign in with Apple</span>
         </button>
-        <div class="auth-divider"><span>或使用手机号登录</span></div>
+        <div class="auth-divider"><span>or sign in with phone</span></div>
         <form class="auth-form" id="authForm" novalidate>
           <label class="field">
-            <span>手机号 (+86)</span>
-            <input id="authPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" autocomplete="tel" required />
+            <span>Phone Number</span>
+            <input id="authPhone" type="tel" inputmode="numeric" maxlength="15" placeholder="Enter phone number" autocomplete="tel" required />
           </label>
           <div class="field">
-            <span>短信验证码</span>
+            <span>Verification Code</span>
             <div class="otp-row">
-              <input id="authCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code" required />
-              <button type="button" id="sendOtpBtn" class="btn-soft">获取验证码</button>
+              <input id="authCode" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" required />
+              <button type="button" id="sendOtpBtn" class="btn-soft">Send Code</button>
             </div>
           </div>
           <div id="demoOtpHint" class="demo-otp" hidden></div>
           <div class="two-col">
             <label class="field">
-              <span>昵称（选填）</span>
-              <input id="authNick" type="text" maxlength="14" placeholder="武汉蒜鸟迷" />
+              <span>Nickname (optional)</span>
+              <input id="authNick" type="text" maxlength="16" placeholder="PlushLover" />
             </label>
             <label class="field">
-              <span>我的家乡城市</span>
+              <span>Home City</span>
               <select id="authCity">${cityOptions}</select>
             </label>
           </div>
           <label class="agree-row">
             <input id="authAgree" type="checkbox" checked />
-            <span>我已阅读并同意《用户协议》与《隐私政策》，授权绑定账号</span>
+            <span>I agree to the Terms of Service and Privacy Policy</span>
           </label>
           <div id="authError" class="form-error" hidden></div>
-          <button type="submit" class="btn-primary">手机号授权登录</button>
+          <button type="submit" class="btn-primary">Sign In with Phone</button>
         </form>
       `,
     );
@@ -393,7 +404,7 @@ export class ModalController {
     appleLoginBtn.addEventListener('click', async () => {
       errBox.hidden = true;
       if (!agreeInput.checked) {
-        showErr('请先勾选同意用户协议与隐私政策');
+        showErr('Please agree to the Terms of Service and Privacy Policy first.');
         return;
       }
       appleLoginBtn.disabled = true;
@@ -401,22 +412,22 @@ export class ModalController {
       appleLoginBtn.disabled = false;
       if (res.cancelled) return;
       if (!res.ok || !res.user) {
-        showErr(res.error || 'Apple 授权登录失败');
+        showErr(res.error || 'Apple Sign In failed.');
         return;
       }
       syncUserProfileToLedger(res.user);
       this.cb.onTapSound();
       this.cb.onAuthChanged();
       this.cb.onQuotaChanged();
-      this.cb.onNotice(`欢迎 ${res.user.nickname}（Apple ID 已登录）`);
+      this.cb.onNotice(`Welcome ${res.user.nickname}!`);
       this.close();
     });
 
     sendOtpBtn.addEventListener('click', async () => {
       errBox.hidden = true;
       const phone = phoneInput.value.trim();
-      if (!isValidCnPhone(phone)) {
-        showErr('请输入正确的 11 位中国大陆手机号');
+      if (!isValidPhone(phone)) {
+        showErr('Please enter a valid phone number (7-15 digits).');
         phoneInput.focus();
         return;
       }
@@ -425,14 +436,14 @@ export class ModalController {
       const res = await sendPhoneOtp(phone);
       if (!res.ok) {
         sendOtpBtn.disabled = false;
-        showErr(res.error || '发送失败');
+        showErr(res.error || 'Failed to send code.');
         return;
       }
 
       this.cb.onTapSound();
       if (res.demoCode) {
         demoHint.hidden = false;
-        demoHint.innerHTML = `演示模式验证码：<strong>${res.demoCode}</strong> <button type="button" id="fillDemoOtp" class="link-btn">一键填入</button>`;
+        demoHint.innerHTML = `Demo Code: <strong>${res.demoCode}</strong> <button type="button" id="fillDemoOtp" class="link-btn">Auto-fill</button>`;
         demoHint.querySelector('#fillDemoOtp')?.addEventListener('click', () => {
           codeInput.value = res.demoCode!;
           codeInput.focus();
@@ -440,15 +451,15 @@ export class ModalController {
       }
 
       let left = 60;
-      sendOtpBtn.textContent = `${left}s 后重发`;
+      sendOtpBtn.textContent = `Resend (${left}s)`;
       this.otpCooldownTimer = setInterval(() => {
         left -= 1;
         if (left <= 0) {
           this.clearTimers();
           sendOtpBtn.disabled = false;
-          sendOtpBtn.textContent = '获取验证码';
+          sendOtpBtn.textContent = 'Send Code';
         } else {
-          sendOtpBtn.textContent = `${left}s 后重发`;
+          sendOtpBtn.textContent = `Resend (${left}s)`;
         }
       }, 1000);
     });
@@ -457,7 +468,7 @@ export class ModalController {
       e.preventDefault();
       errBox.hidden = true;
       if (!agreeInput.checked) {
-        showErr('请先勾选同意用户协议与隐私政策');
+        showErr('Please agree to the Terms of Service and Privacy Policy first.');
         return;
       }
       const res = await verifyPhoneLogin(
@@ -467,14 +478,14 @@ export class ModalController {
         citySelect.value,
       );
       if (!res.ok || !res.user) {
-        showErr(res.error || '登录失败');
+        showErr(res.error || 'Sign-in failed.');
         return;
       }
       syncUserProfileToLedger(res.user);
       this.cb.onTapSound();
       this.cb.onAuthChanged();
       this.cb.onQuotaChanged();
-      this.cb.onNotice(`欢迎 ${res.user.nickname}（${res.user.homeCity}战队）`);
+      this.cb.onNotice(`Welcome ${res.user.nickname} (Team ${res.user.homeCity})`);
       this.close();
     });
 
@@ -492,49 +503,49 @@ export class ModalController {
 
     const cityOptions = CITY_TOY_SPECS.map(
       (s) =>
-        `<option value="${s.city}" ${s.city === user.homeCity ? 'selected' : ''}>${s.city}${s.province ? ` · ${s.province}` : ''}</option>`,
+        `<option value="${s.city}" ${s.city === user.homeCity ? 'selected' : ''}>${s.city}</option>`,
     ).join('');
 
     const body = this.renderShell(
-      '个人中心',
+      'My Profile',
       `
         <div class="profile-card">
-          <div class="profile-avatar">${escapeHtml(user.nickname.slice(0, 1))}</div>
+          <div class="profile-avatar">${escapeHtml(user.nickname.slice(0, 1).toUpperCase())}</div>
           <div class="profile-info">
             <strong>${escapeHtml(user.nickname)} <span class="city-tag">${escapeHtml(user.homeCity)}</span></strong>
-            <span>${user.provider === 'apple' ? 'Apple ID：' : '已授权手机：'}${escapeHtml(user.phoneMasked)}${myCityRow ? ` · ${user.homeCity}当前第 ${myCityRow.rank} 名` : ''}</span>
+            <span>${user.provider === 'apple' ? 'Apple ID: ' : 'Phone: '}${escapeHtml(user.phoneMasked)}${myCityRow ? ` · ${user.homeCity} #${myCityRow.rank}` : ''}</span>
           </div>
         </div>
         <div class="stat-grid">
           <div class="stat-box">
             <b>${quota.remaining} / ${quota.limit}</b>
-            <span>今日剩余次数</span>
+            <span>Left Today</span>
           </div>
           <div class="stat-box">
             <b>${myTotal}</b>
-            <span>累计上榜揉捏</span>
+            <span>Ranked Squishes</span>
           </div>
           <div class="stat-box">
             <b>${quota.adsWatchedToday}</b>
-            <span>今日看广告次数</span>
+            <span>Ads Today</span>
           </div>
         </div>
         <div class="two-col" style="margin-top: 12px">
           <label class="field">
-            <span>修改昵称</span>
-            <input id="editNick" type="text" maxlength="14" value="${escapeHtml(user.nickname)}" />
+            <span>Nickname</span>
+            <input id="editNick" type="text" maxlength="16" value="${escapeHtml(user.nickname)}" />
           </label>
           <label class="field">
-            <span>家乡城市</span>
+            <span>Home City</span>
             <select id="editCity">${cityOptions}</select>
           </label>
         </div>
         <div class="profile-actions">
-          <button type="button" id="saveProfileBtn" class="btn-soft" style="width:100%">保存资料</button>
-          <button type="button" id="openAdFromProfile" class="btn-primary">看广告领 +${AD_UNLOCK_BONUS} 次</button>
+          <button type="button" id="saveProfileBtn" class="btn-soft" style="width:100%">Save Profile</button>
+          <button type="button" id="openAdFromProfile" class="btn-primary">Watch Ad for +${AD_UNLOCK_BONUS} Squishes</button>
           <div class="two-col">
-            <button type="button" id="logoutBtn" class="btn-ghost">退出登录</button>
-            <button type="button" id="deleteAccountBtn" class="btn-danger-ghost">注销账号</button>
+            <button type="button" id="logoutBtn" class="btn-ghost">Sign Out</button>
+            <button type="button" id="deleteAccountBtn" class="btn-danger-ghost">Delete Account</button>
           </div>
         </div>
       `,
@@ -547,7 +558,7 @@ export class ModalController {
       if (updated) {
         syncUserProfileToLedger(updated);
         this.cb.onAuthChanged();
-        this.cb.onNotice('个人资料已更新');
+        this.cb.onNotice('Profile updated');
         this.renderProfileModal();
       }
     });
@@ -561,7 +572,7 @@ export class ModalController {
       this.cb.onTapSound();
       this.cb.onAuthChanged();
       this.cb.onQuotaChanged();
-      this.cb.onNotice('已退出登录');
+      this.cb.onNotice('Signed out');
       this.close();
     });
 
@@ -570,15 +581,15 @@ export class ModalController {
     delBtn?.addEventListener('click', async () => {
       if (!confirmDelete) {
         confirmDelete = true;
-        delBtn.textContent = '确认注销？';
-        this.cb.onNotice('再次点击「确认注销」将清除本账号资料');
+        delBtn.textContent = 'Confirm Delete?';
+        this.cb.onNotice('Tap again to permanently delete your account');
         return;
       }
       await deleteCurrentAccount();
       this.cb.onTapSound();
       this.cb.onAuthChanged();
       this.cb.onQuotaChanged();
-      this.cb.onNotice('账号已注销并清除本地数据');
+      this.cb.onNotice('Account deleted and local data cleared');
       this.close();
     });
   }
@@ -591,19 +602,19 @@ export class ModalController {
     const render = (): void => {
       const user = getCurrentUser();
       const body = this.renderShell(
-        '想你捏 · 排行榜',
+        'SquishMe · Leaderboards',
         `
           <div class="rank-tabs four-tabs" role="tablist">
-            <button type="button" class="tab-btn ${activeTab === 'cities' ? 'active' : ''}" data-tab="cities">城市榜</button>
-            <button type="button" class="tab-btn ${activeTab === 'toys' ? 'active' : ''}" data-tab="toys">公仔榜</button>
-            <button type="button" class="tab-btn ${activeTab === 'users' ? 'active' : ''}" data-tab="users">单品榜</button>
-            <button type="button" class="tab-btn ${activeTab === 'mine' ? 'active' : ''}" data-tab="mine">我的</button>
+            <button type="button" class="tab-btn ${activeTab === 'cities' ? 'active' : ''}" data-tab="cities">Cities</button>
+            <button type="button" class="tab-btn ${activeTab === 'toys' ? 'active' : ''}" data-tab="toys">Toys</button>
+            <button type="button" class="tab-btn ${activeTab === 'users' ? 'active' : ''}" data-tab="users">Top Fans</button>
+            <button type="button" class="tab-btn ${activeTab === 'mine' ? 'active' : ''}" data-tab="mine">My Stats</button>
           </div>
           ${
             !user
               ? `<div class="guest-banner">
-                  <span>绑定手机号即可代表家乡城市出战打榜</span>
-                  <button type="button" id="rankLoginBtn" class="link-btn">去授权登录</button>
+                  <span>Sign in to cheer for your home city on the leaderboard</span>
+                  <button type="button" id="rankLoginBtn" class="link-btn">Sign In</button>
                 </div>`
               : ''
           }
@@ -637,8 +648,8 @@ export class ModalController {
                 <span class="rank-num top-${r.rank <= 3 ? r.rank : 0}">${r.rank}</span>
                 <span class="city-badge-chip" style="background:${r.shirtColor};color:${r.shirtTextColor}">${escapeHtml(r.city)}</span>
                 <div class="rank-main">
-                  <strong>${escapeHtml(r.mascotName)}${myCity === r.city ? ' <em>(家乡)</em>' : ''}</strong>
-                  <small>我贡献 ${r.userSqueezes} 次${r.rank > 1 ? ` · 距上一名差 ${r.gapToAbove} 次` : ' · 全国榜首！'}</small>
+                  <strong>${escapeHtml(r.mascotName)}${myCity === r.city ? ' <em>(Home)</em>' : ''}</strong>
+                  <small>You: ${r.userSqueezes}${r.rank > 1 ? ` · ${r.gapToAbove} to next rank` : ' · #1 Champion!'}</small>
                 </div>
                 <span class="rank-score">${r.totalSqueezes.toLocaleString()}</span>
               </button>
@@ -665,7 +676,7 @@ export class ModalController {
                 <span class="toy-dot" style="background:${r.bodyColor};border-color:${r.accentColor}"></span>
                 <div class="rank-main">
                   <strong>${escapeHtml(r.name)}</strong>
-                  <small>我揉了 ${r.userSqueezes} 次 · 点击切换</small>
+                  <small>Your squishes: ${r.userSqueezes} · Tap to play</small>
                 </div>
                 <span class="rank-score">${r.totalSqueezes.toLocaleString()}</span>
               </button>
@@ -699,10 +710,10 @@ export class ModalController {
               <div class="rank-row ${r.isCurrentUser ? 'is-me' : ''}">
                 <span class="rank-num top-${r.rank <= 3 ? r.rank : 0}">${r.rank}</span>
                 <div class="rank-main">
-                  <strong>${escapeHtml(r.nickname)}${r.isCurrentUser ? ' <em>(我)</em>' : ''}</strong>
+                  <strong>${escapeHtml(r.nickname)}${r.isCurrentUser ? ' <em>(You)</em>' : ''}</strong>
                   <small>${escapeHtml(r.phoneMasked)}</small>
                 </div>
-                <span class="rank-score">${r.squeezes.toLocaleString()} 次</span>
+                <span class="rank-score">${r.squeezes.toLocaleString()}</span>
               </div>
             `,
               )
@@ -733,9 +744,9 @@ export class ModalController {
                 <span class="toy-dot" style="background:${r.bodyColor};border-color:${r.accentColor}"></span>
                 <div class="rank-main">
                   <strong>${escapeHtml(r.name)}</strong>
-                  <small>该公仔榜第 ${r.rankInToy} 名 / 共 ${r.totalPlayersInToy} 人</small>
+                  <small>Rank #${r.rankInToy} of ${r.totalPlayersInToy} players</small>
                 </div>
-                <span class="rank-score">${r.squeezes.toLocaleString()} 次</span>
+                <span class="rank-score">${r.squeezes.toLocaleString()}</span>
               </button>
             `,
               )
@@ -757,7 +768,7 @@ export class ModalController {
   openRewardAdModal(limitReached = true, activeModelId?: number): void {
     const quota = getQuotaSnapshot();
     const isNative = isNativeAdMobAvailable();
-    const title = limitReached ? '今日免费次数已用完' : '获取更多揉捏次数';
+    const title = limitReached ? 'Daily Free Limit Reached' : 'Unlock More Squishes';
 
     let cityCheerHtml = '';
     if (activeModelId !== undefined) {
@@ -767,8 +778,8 @@ export class ModalController {
         if (cityRow) {
           cityCheerHtml =
             cityRow.rank === 1
-              ? `<div class="city-cheer">🏆 <b>${cityRow.city}</b> 正在全国榜第 1 名领跑！看广告领 +${AD_UNLOCK_BONUS} 次守住冠军！</div>`
-              : `<div class="city-cheer">🔥 <b>${cityRow.city}</b> 当前全国第 ${cityRow.rank} 名，距上一名仅差 <b>${cityRow.gapToAbove}</b> 次！</div>`;
+              ? `<div class="city-cheer">🏆 <b>${cityRow.city}</b> is leading at #1! Watch an ad for +${AD_UNLOCK_BONUS} squishes to hold the crown!</div>`
+              : `<div class="city-cheer">🔥 <b>${cityRow.city}</b> is currently #${cityRow.rank} — only <b>${cityRow.gapToAbove}</b> squishes to climb up!</div>`;
         }
       }
     }
@@ -779,19 +790,19 @@ export class ModalController {
         <div class="ad-intro">
           ${cityCheerHtml}
           <div class="ad-quota-badge">
-            <span>今日已揉捏 <b>${quota.used}</b> / ${quota.limit} 次</span>
+            <span>Today: <b>${quota.used}</b> / ${quota.limit} squishes</span>
           </div>
           <p class="modal-sub">
-            每人每天免费畅玩 <strong>${DAILY_FREE_LIMIT} 次</strong>，超限后看 1 次激励视频广告即可立即解锁 <strong>+${AD_UNLOCK_BONUS} 次</strong>！
+            Enjoy <strong>${DAILY_FREE_LIMIT} free squishes</strong> daily. Watch a short rewarded video anytime to unlock <strong>+${AD_UNLOCK_BONUS} squishes</strong>!
           </p>
           <div class="ad-meta">
-            <span>广告渠道：${isNative ? 'Google AdMob 激励视频' : '激励视频广告（网页端）'}</span>
-            <span>今日已解锁：+${quota.bonus} 次（${quota.adsWatchedToday} 次广告）</span>
+            <span>Ad Provider: ${isNative ? 'AdMob Rewarded Video' : 'Rewarded Video (Web)'}</span>
+            <span>Bonus Today: +${quota.bonus} (${quota.adsWatchedToday} ads)</span>
           </div>
           <button type="button" id="watchAdBtn" class="btn-primary">
-            观看广告，立即解锁 +${AD_UNLOCK_BONUS} 次
+            Watch Ad to Unlock +${AD_UNLOCK_BONUS}
           </button>
-          <button type="button" id="cancelAdBtn" class="btn-ghost">稍后再说</button>
+          <button type="button" id="cancelAdBtn" class="btn-ghost">Maybe Later</button>
         </div>
       `,
     );
@@ -801,7 +812,7 @@ export class ModalController {
       this.cb.onTapSound();
       const watchBtn = body.querySelector<HTMLButtonElement>('#watchAdBtn')!;
       watchBtn.disabled = true;
-      watchBtn.textContent = '正在加载激励广告...';
+      watchBtn.textContent = 'Loading rewarded ad...';
 
       if (isNative) {
         const res = await showNativeRewardedAd();
@@ -811,8 +822,8 @@ export class ModalController {
         }
         if (!res.fallbackToSimulated) {
           watchBtn.disabled = false;
-          watchBtn.textContent = `观看广告，立即解锁 +${AD_UNLOCK_BONUS} 次`;
-          this.cb.onNotice('未完整观看广告，未能领取次数');
+          watchBtn.textContent = `Watch Ad to Unlock +${AD_UNLOCK_BONUS}`;
+          this.cb.onNotice('Ad was closed early — no reward earned');
           return;
         }
       }
@@ -827,12 +838,12 @@ export class ModalController {
     let remainingSec = totalSec;
 
     const body = this.renderShell(
-      '激励视频广告',
+      'Rewarded Video Ad',
       `
         <div class="ad-player" style="background:${sponsor.bg}">
           <div class="ad-top-bar">
-            <span class="ad-tag">AD · 激励视频</span>
-            <span id="adTimer" class="ad-timer">${remainingSec}s 后可领奖励</span>
+            <span class="ad-tag">AD · Rewarded Video</span>
+            <span id="adTimer" class="ad-timer">Reward in ${remainingSec}s</span>
           </div>
           <div class="ad-stage">
             <span class="ad-brand">${sponsor.brand}</span>
@@ -846,9 +857,9 @@ export class ModalController {
         </div>
         <div class="ad-player-actions">
           <button type="button" id="claimAdRewardBtn" class="btn-primary" disabled>
-            还需观看 ${remainingSec} 秒...
+            Watch ${remainingSec}s remaining...
           </button>
-          <button type="button" id="abortAdBtn" class="btn-ghost">放弃奖励并关闭</button>
+          <button type="button" id="abortAdBtn" class="btn-ghost">Close without reward</button>
         </div>
       `,
       false,
@@ -860,7 +871,7 @@ export class ModalController {
     const abortBtn = body.querySelector<HTMLButtonElement>('#abortAdBtn')!;
 
     abortBtn.addEventListener('click', () => {
-      this.cb.onNotice('未看完广告，未获得奖励');
+      this.cb.onNotice('Ad skipped — no reward earned');
       this.close();
     });
 
@@ -878,13 +889,13 @@ export class ModalController {
       if (remainingSec <= 0) {
         this.clearTimers();
         this.adLocked = false;
-        timerEl.textContent = '已满足奖励条件 ✓';
+        timerEl.textContent = 'Reward ready ✓';
         claimBtn.disabled = false;
-        claimBtn.textContent = `领取 +${AD_UNLOCK_BONUS} 次揉捏额度`;
+        claimBtn.textContent = `Claim +${AD_UNLOCK_BONUS} Squishes`;
         abortBtn.hidden = true;
       } else {
-        timerEl.textContent = `${remainingSec}s 后可领奖励`;
-        claimBtn.textContent = `还需观看 ${remainingSec} 秒...`;
+        timerEl.textContent = `Reward in ${remainingSec}s`;
+        claimBtn.textContent = `Watch ${remainingSec}s remaining...`;
       }
     }, 1000);
   }
@@ -893,7 +904,7 @@ export class ModalController {
     grantAdRewardQuota(AD_UNLOCK_BONUS);
     this.cb.onTapSound();
     this.cb.onQuotaChanged();
-    this.cb.onNotice(`已解锁 +${AD_UNLOCK_BONUS} 次揉捏额度！`);
+    this.cb.onNotice(`Unlocked +${AD_UNLOCK_BONUS} squishes!`);
     this.close();
   }
 }

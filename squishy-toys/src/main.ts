@@ -140,8 +140,8 @@ function updateCounter(increment: boolean): void {
     tallyEl.classList.add('pulse');
   }
   countEl.textContent =
-    squeezeCount < 10000 ? String(squeezeCount) : `${(squeezeCount / 10000).toFixed(1)}万`;
-  const label = `累计揉捏 ${squeezeCount} 次`;
+    squeezeCount < 10000 ? String(squeezeCount) : `${(squeezeCount / 1000).toFixed(1)}k`;
+  const label = `Total squishes: ${squeezeCount}`;
   tallyEl.setAttribute('aria-label', label);
   tallyEl.title = label;
 }
@@ -150,17 +150,17 @@ function syncQuotaUi(): void {
   const quota = getQuotaSnapshot();
   quotaTextEl.textContent = `${quota.remaining}/${quota.limit}`;
   quotaBtn.classList.toggle('low', quota.remaining <= 10);
-  quotaBtn.title = `今日剩余 ${quota.remaining}/${quota.limit} 次（点击看广告解锁 +50 次）`;
+  quotaBtn.title = `${quota.remaining}/${quota.limit} squishes left today (tap for +50 via ad)`;
 }
 
 function syncAuthUi(): void {
   const user = getCurrentUser();
   if (user) {
     authLabelEl.textContent = user.nickname;
-    authBtn.title = `${user.nickname}（${user.homeCity} · ${user.phoneMasked}）`;
+    authBtn.title = `${user.nickname} (${user.homeCity} · ${user.phoneMasked})`;
   } else {
-    authLabelEl.textContent = '登录';
-    authBtn.title = '手机号授权登录';
+    authLabelEl.textContent = 'Sign In';
+    authBtn.title = 'Sign In';
   }
 }
 
@@ -170,7 +170,7 @@ function getOrCreateToyButton(spec: ToySpec): HTMLButtonElement {
 
   const button = document.createElement('button');
   button.className = 'toy';
-  button.title = spec.province ? `${spec.name}（${spec.province}）` : spec.name;
+  button.title = spec.province ? `${spec.name} (${spec.province})` : spec.name;
   button.setAttribute('aria-label', spec.name);
   button.innerHTML = `${spec.city ? `<span class="city-pill">${spec.city}</span>` : ''}<canvas aria-hidden="true"></canvas><span class="toy-check"><svg class="icon"><use href="#check"/></svg></span>`;
   button.addEventListener('click', () => {
@@ -221,7 +221,7 @@ function togglePlushMode(): void {
   }
   stage.resize(currentToy, stageEl.getBoundingClientRect());
   sound.tap();
-  showNotice(plushEnabled ? '已切换：毛绒绒玩偶质感 🧶' : '已切换：软胶 Q 弹质感 🍮');
+  showNotice(plushEnabled ? 'Switched to Fluffy Plush 🧶' : 'Switched to Soft Silicone 🍮');
   requestRender();
 }
 
@@ -533,11 +533,11 @@ function beginInteraction(
       showDialectBubble(currentToy.spec);
       if (++pressTipCount === 2) {
         moveHintEl.textContent = matchMedia('(pointer:coarse)').matches
-          ? '双指捏合'
-          : '空格双手捏';
+          ? 'Two-finger pinch'
+          : 'Space to double-squeeze';
       }
       if (snap.remaining === 0) {
-        showNotice('今日额度已用完，下次揉捏可看广告解锁 +50 次');
+        showNotice('Daily free limit reached — watch an ad for +50 squishes');
       }
     }
     requestRender();
@@ -632,7 +632,7 @@ function resetToy(): void {
 function syncSoundUi(): void {
   soundBtn.setAttribute('aria-pressed', String(sound.enabled));
   soundMark.setAttribute('href', sound.enabled ? '#waves' : '#mute');
-  soundBtn.title = `${sound.enabled ? '关闭' : '开启'}音效 (M)`;
+  soundBtn.title = `${sound.enabled ? 'Mute' : 'Unmute'} Sound (M)`;
   writeStorage('sound', sound.enabled ? 'on' : 'off');
 }
 
@@ -728,14 +728,14 @@ function bindEvents(): void {
     modesEl.append(btn);
   }
 
-  // Place 毛绒绒 toggle cleanly right below 超Q弹 in the feel/material menu
+  // Place Fluffy Plush toggle cleanly right below Bouncy in the feel/material menu
   const sep = document.createElement('div');
   sep.className = 'modes-sep';
   modesEl.append(sep);
 
   plushBtn = document.createElement('button');
   plushBtn.id = 'plushBtn';
-  plushBtn.innerHTML = '毛绒绒<svg class="icon"><use href="#check"/></svg>';
+  plushBtn.innerHTML = 'Fluffy Plush<svg class="icon"><use href="#check"/></svg>';
   plushBtn.addEventListener('click', () => {
     togglePlushMode();
     setModeMenuOpen(false);
@@ -858,14 +858,14 @@ function bindEvents(): void {
         await document.documentElement.requestFullscreen();
       }
     } catch {
-      showNotice('当前浏览器无法切换全屏');
+      showNotice('Fullscreen is not supported in this browser');
     }
   });
 
   document.addEventListener('fullscreenchange', () => {
     const isFull = Boolean(document.fullscreenElement);
     fullMark.setAttribute('href', isFull ? '#shrink' : '#expand');
-    fullBtn.title = isFull ? '退出全屏' : '全屏';
+    fullBtn.title = isFull ? 'Exit Fullscreen' : 'Fullscreen';
     fullBtn.setAttribute('aria-label', fullBtn.title);
   });
 
@@ -944,6 +944,6 @@ try {
   }
 } catch (err) {
   console.error(err);
-  noticeEl.textContent = '请用开启了硬件加速、支持 WebGL 2 的浏览器打开';
+  noticeEl.textContent = 'Please open this app in a browser with WebGL 2 hardware acceleration enabled.';
   noticeEl.hidden = false;
 }

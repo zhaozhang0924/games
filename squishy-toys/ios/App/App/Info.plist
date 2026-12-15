@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>zh_CN</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>想你捏</string>
+	<string>SquishMe</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -29,7 +29,7 @@
 	<key>GADIsAdManagerApp</key>
 	<true/>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>允许跟踪将用于为您提供更贴合兴趣的激励视频广告，帮助您解锁更多免费揉捏次数。</string>
+	<string>Allow tracking to receive more relevant rewarded video ads and unlock extra free squishes.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

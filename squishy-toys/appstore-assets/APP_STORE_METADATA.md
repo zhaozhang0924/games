@@ -1,93 +1,88 @@
-# 「想你捏」App Store Connect 产品页面全套信息（v1.0）
+# SquishMe — App Store Connect Product Page Info (v1.0, English)
 
-可直接复制粘贴到 App Store Connect 对应栏位（已严格核对字数限制与苹果审核规范）。
-
----
-
-## 1. 基础产品信息（App 信息 / 1.0 准备提交）
-
-- **App 名称**（限 30 字符，当前 15 字）：
-  `想你捏 - 3D城市毛绒公仔捏捏乐`
-- **副标题**（限 30 字符，当前 15 字）：
-  `37城萌趣公仔·丝滑毛绒解压神器`
-- **宣传文本**（限 170 字符，当前 84 字，可随时不发版热更新）：
-  `武汉蒜鸟、成都花花、西安绒馍馍等全国 37 城网红毛绒公仔齐聚！支持真实 3D 软体捏压回弹与 24 层丝滑毛绒质感，更有全国城市打榜与景点打卡地图，随时随地解压治愈。`
-- **关键词**（限 100 字符，英文逗号分隔，当前 86 字符）：
-  `捏捏乐,解压游戏,毛绒公仔,蒜鸟,3D玩具,软萌,治愈,放松,减压,捏脸,城市文创,盲盒,史努比,爆笑虫子,摸鱼,休闲游戏,手办,捏一捏,Q弹,慢回弹`
-- **类别**：
-  - 主类别：`游戏` → 子类别：`休闲`、`模拟`（或选 `娱乐`）
-- **年龄分级**：`4+`（无暴力、无赌博、无成人内容）
-- **版权**：`© 2026 zhaozhang0924`
-- **版本号**：`1.0`
+Ready to copy and paste directly into App Store Connect.
 
 ---
 
-## 2. 应用描述（App Description，直接复制）
+## 1. App Information & Version Metadata
+
+- **App Name** (max 30 chars):
+  `SquishMe: 3D Plush & Squishy`
+- **Subtitle** (max 30 chars):
+  `37 City Plushies & Stress Toy`
+- **Promotional Text** (max 170 chars):
+  `Squish 56 ultra-soft 3D plush & mochi toys! Featuring 37 iconic city mascots, 24-layer silky plush fur, real-time soft-body physics, city rankings, and scenic maps.`
+- **Keywords** (max 100 chars):
+  `squishy,plush,stress relief,fidget,3d toy,mochi,relax,asmr,cute,kawaii,pinch,soft,fluffy,casual,pop`
+- **Category**:
+  - Primary: `Games` → Subcategories: `Casual`, `Simulation` (or `Entertainment`)
+- **Age Rating**: `4+`
+- **Copyright**: `© 2026 zhaozhang0924`
+- **Version**: `1.0`
+
+---
+
+## 2. App Description
 
 ```text
-「想你捏」是一款高颜值 3D 城市软萌毛绒公仔解压玩具！
-无论通勤摸鱼、学习累了还是睡前放松，打开手机就能随时揉捏 56 款超 Q 弹 3D 公仔，把所有焦虑都揉成软绵绵的好心情～
+Meet SquishMe — your pocket-sized 3D plush & squishy stress-relief playground!
+Whether you are taking a quick break, commuting, or winding down before bed, press, stretch, and bounce 56 irresistibly cute 3D toys with ultra-satisfying soft-body physics.
 
-【全国 37 城文创公仔 · 为家乡打榜】
-覆盖全国 4 大直辖市、港澳台及各省会/热门文旅名城！
-武汉毛绒蒜鸟、北京御猫、上海生煎包、成都花花熊猫、西安绒馍馍、重庆火锅宝、兰州绿马、哈尔滨淘学鹅、南京盐水鸭、杭州荷花鸟、广州小醒狮、香港菠萝包、澳门葡挞仔、台湾珍奶宝、拉萨雪域牦牛……每只公仔都穿着专属城市文字小衣，揉捏时还会冒出地道可爱的方言气泡！
+[37 ICONIC CITY PLUSH MASCOTS]
+Collect and cheer for 37 charming city mascots wearing stitched city tees—from Wuhan's fluffy Garlic Bird, Beijing's Palace Cat, and Chengdu's Huahua Panda to Xi'an's Plush Bun, Hong Kong's Pineapple Bun, Macau's Egg Tart, Taiwan's Boba Buddy, and Lhasa's Highland Yak! Every squish triggers cheerful speech bubbles and climbs your hometown up the City Leaderboard.
 
-【19 款通用广场人气萌物】
-史努比、爆笑虫子双人组、奶油橘猫、草莓兔、蛋黄鸭、薄荷龙、芋泥章鱼、甜心少女、萌趣小可爱们全员集结，滑动托盘随心切换，想捏谁就捏谁！
+[19 CLASSIC TOY PLAZA FAVORITES]
+Switch anytime to the Toy Plaza to squish Snoopy, Larva Duo, Cream Tabby, Berry Bunny, Yolk Duck, Mint Dragon, Taro Octopus, and more adorable companions.
 
-【24 层丝滑毛绒 × 三大真实物理手感】
-• 实时 3D 软体晶格形变引擎：单指按压凹陷、拖动拉扯、双指对捏挤压、空白处 360° 旋转，还原真实解压捏捏乐触感！
-• 软糯 / 慢回弹 / 超Q弹 三档物理回弹自由切换，配合沉浸式 ASMR 柔和音效与粒子特效。
-• 支持一键切换「毛绒绒」丝滑绒毛质感与「软胶 Q 弹」光泽质感。
+[24-LAYER SILKY PLUSH × 3 TACTILE PHYSICS MODES]
+• Real-time 3D soft-body lattice deformation: press, drag to stretch, pinch with two fingers for a double squeeze, or swipe empty space to rotate 360°.
+• Three feel presets: Slow Rise, Soft, and Bouncy—paired with gentle tactile sound effects and sparkle bursts.
+• Toggle seamlessly between Fluffy Plush 24-shell fur and glossy Soft Silicone finishes.
 
-【城市景点背景 & 全国 37 城互动地图】
-切换城市公仔即可置身对应城市的唯美手绘地标风景（黄鹤楼、故宫、东方明珠、西湖、洪崖洞、布达拉宫等）与樱花、飞雪、花灯等动态氛围特效；点击地图还能查看全国 37 城精选景点机位与最佳拍照时段攻略！
+[SCENIC BACKDROPS & INTERACTIVE 37-CITY MAP]
+Every city mascot stands in front of a custom illustrated landmark panorama with drifting sakura petals, snow, lanterns, or ocean waves. Open the interactive 37-City Travel Map to explore 115 curated scenic photo spots and golden-hour tips.
 
-【城市榜 / 公仔榜 / 单品榜】
-支持「通过 Apple 登录」一键授权，参与全国城市总榜、公仔热度榜与个人单品排行榜，每日畅享 100 次免费揉捏额度，用完也可通过观看激励视频轻松解锁更多次数。
+[LEADERBOARDS & SIGN IN WITH APPLE]
+Sign in effortlessly with Sign in with Apple to sync your profile, compete across Cities, Toys, and Top Fans leaderboards, and enjoy 100 free squishes every day—with optional rewarded videos to unlock +50 extra squishes anytime.
 
-快来挑一只最戳你的城市小公仔，捏走压力、治愈每一天吧！
+Pick your favorite plush buddy and squish your stress away!
 ```
 
 ---
 
-## 3. App Store Connect 必填网址（均已在线生效）
+## 3. Required URLs (Live on GitHub Pages)
 
-- **隐私政策网址（Privacy Policy URL）**：
+- **Privacy Policy URL**:
   `https://zhaozhang0924.github.io/games/squishy-toys/privacy.html`
-- **技术支持网址（Support URL）**：
+- **Support URL**:
   `https://zhaozhang0924.github.io/games/squishy-toys/support.html`
-- **营销网址（Marketing URL，选填）**：
+- **Marketing URL** (optional):
   `https://zhaozhang0924.github.io/games/squishy-toys/`
 
 ---
 
-## 4. App 隐私（App Privacy）勾选建议
+## 4. App Privacy Checklist
 
-在 App Store Connect → **App 隐私** 中：
-1. 选择 **“是，我们会从此 App 收集数据”**
-2. 勾选数据类型：
-   - **标识符 → 用户 ID**：用途选 **App 功能**（用于登录态与排行榜记录），勾选「关联到用户身份」，**不勾选**「用于追踪」。
-   - **使用数据 → 广告数据**：用途选 **第三方广告**，勾选「用于追踪」（已严格接入 iOS ATT 授权弹窗，用户可自由拒绝）。
+1. Select **"Yes, we collect data from this app"**
+2. Declare:
+   - **Identifiers → User ID**: Purpose = **App Functionality**, Linked to User = **Yes**, Tracking = **No**
+   - **Usage Data → Advertising Data**: Purpose = **Third-Party Advertising**, Tracking = **Yes** (governed by Apple ATT prompt on iOS 14+)
 
 ---
 
-## 5. App 审核信息（Review Notes，直接复制给苹果审核员）
+## 5. App Review Notes
 
 ```text
-感谢审核团队！以下为本应用测试说明：
-1. 游客体验：无需登录即可直接体验全部 56 款 3D 城市/通用公仔的捏压互动、毛绒质感切换、手感切换与全国 37 城景点地图功能。
-2. 账号登录与注销：点击右上角「登录」支持 Apple 官方「通过 Apple 登录」（Sign in with Apple）及手机号登录。登录后点击右上角头像进入「个人中心」，可随时点击底部「注销账号」一键永久注销账号并清除数据。
-3. 激励视频广告与 ATT：每日提供 100 次免费揉捏额度；仅在用户主动点击右上角次数图标或额度用完后点击观看时，才会触发可选激励视频广告解锁额外次数。iOS 14+ 首次启动会遵循 App Tracking Transparency 请求授权，拒绝跟踪仍可正常使用全部功能。
+Thank you for reviewing SquishMe!
+1. Guest Play: All 56 3D toys, feel modes, Fluffy Plush toggle, and the 37-city scenic map can be played immediately without signing in.
+2. Sign in with Apple & Account Deletion: Tap "Sign In" in the top-right corner to test Sign in with Apple (AuthenticationServices). Once signed in, tap the profile pill in the top-right corner and tap "Delete Account" to permanently erase the account and local profile data.
+3. Rewarded Video Ads & ATT: Users receive 100 free squishes daily. Optional rewarded video ads (+50 squishes) only trigger when the user taps the bolt counter or chooses to watch an ad after reaching the daily limit. On iOS 14+, the system ATT prompt is shown cleanly before personalized ads, and declining tracking preserves full app functionality with non-personalized ads.
 ```
 
 ---
 
-## 6. 创意素材文件清单（位于 `squishy-toys/appstore-assets/`）
+## 6. Creative Assets (`squishy-toys/appstore-assets/`)
 
-- `app-icon-1024.png`：`1024 × 1024 px`（无透明通道 RGB，App Store 图标）
-- `screenshot-01-6.7in.png`：`1290 × 2796 px`（6.7" / 6.9" iPhone 宣传图 1 · 武汉毛绒蒜鸟手感展示）
-- `screenshot-02-6.7in.png`：`1290 × 2796 px`（6.7" / 6.9" iPhone 宣传图 2 · 全国 37 城文创公仔集合）
-- `screenshot-03-6.7in.png`：`1290 × 2796 px`（6.7" / 6.9" iPhone 宣传图 3 · 19 款软萌 Q 弹公仔广场）
-- `screenshot-04-6.7in.png`：`1290 × 2796 px`（6.7" / 6.9" iPhone 宣传图 4 · 37 城景点地图与打卡攻略）
-- `screenshot-01-ipad.png` ~ `screenshot-04-ipad.png`：`2048 × 2732 px`（12.9" / 13" iPad 宣传图，因工程支持 iPad 一并备齐！）
+- `app-icon-1024.png` — `1024 × 1024` RGB PNG (3D Pikachu Cheek-Pinch App Icon)
+- `screenshot-01-6.7in.png` ~ `screenshot-04-6.7in.png` — `1290 × 2796` RGB PNG (iPhone 6.7" / 6.9")
+- `screenshot-01-ipad.png` ~ `screenshot-04-ipad.png` — `2048 × 2732` RGB PNG (iPad 12.9" / 13")

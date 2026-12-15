@@ -38,12 +38,12 @@ const listeners = new Set<(user: AuthUser | null) => void>();
 
 export function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
-  if (digits.length !== 11) return phone;
-  return `${digits.slice(0, 3)}****${digits.slice(7)}`;
+  if (digits.length < 7) return phone;
+  return `${digits.slice(0, 3)}****${digits.slice(-4)}`;
 }
 
-export function isValidCnPhone(phone: string): boolean {
-  return /^1[3-9]\d{9}$/.test(phone.trim());
+export function isValidPhone(phone: string): boolean {
+  return /^\+?\d{7,15}$/.test(phone.trim().replace(/[\s-]/g, ''));
 }
 
 export function isNativeIosPlatform(): boolean {
@@ -63,8 +63,8 @@ function loadStoredUser(): AuthUser | null {
         phoneMasked: parsed.phoneMasked ?? (parsed.provider === 'apple' ? 'Apple ID' : ''),
         email: parsed.email,
         appleUserId: parsed.appleUserId,
-        nickname: parsed.nickname || '想你捏玩家',
-        homeCity: parsed.homeCity || '武汉',
+        nickname: parsed.nickname || 'SquishMe Player',
+        homeCity: parsed.homeCity || 'Wuhan',
         loginAt: parsed.loginAt || Date.now(),
       };
     }
@@ -100,12 +100,12 @@ export function subscribeAuth(listener: (user: AuthUser | null) => void): () => 
  * Complies with Apple App Store Review Guideline 4.8.
  */
 export async function loginWithApple(
-  homeCityInput = '武汉',
+  homeCityInput = 'Wuhan',
 ): Promise<{ ok: boolean; user?: AuthUser; cancelled?: boolean; error?: string }> {
   if (!isNativeIosPlatform() && !(import.meta.env.VITE_APPLE_CLIENT_ID as string | undefined)?.trim()) {
     return {
       ok: false,
-      error: '「通过 Apple 登录」请在 iPhone / iPad 客户端内使用（已原生接入苹果 AuthenticationServices）',
+      error: 'Sign in with Apple is available natively in the iOS app (AuthenticationServices).',
     };
   }
 
@@ -115,24 +115,24 @@ export async function loginWithApple(
       clientId: APPLE_CLIENT_ID,
       redirectURI: APPLE_REDIRECT_URI,
       scopes: 'email name',
-      state: 'xiangninie_apple_auth',
+      state: 'squishme_apple_auth',
       nonce,
     });
 
     const resp = result.response;
     const appleSub = resp.user || `apple_${resp.identityToken.slice(0, 16)}`;
 
-    // Apple only returns givenName/familyName on the VERY FIRST authorization; cache locally by user ID.
-    const rawName = `${resp.familyName ?? ''}${resp.givenName ?? ''}`.trim();
+    // Apple only returns givenName/familyName on the very first authorization; cache locally by user ID.
+    const rawName = `${resp.givenName ?? ''} ${resp.familyName ?? ''}`.trim();
     const cacheKey = `${APPLE_PROFILE_CACHE_PREFIX}${appleSub}`;
     if (rawName) {
-      writeStorage(cacheKey, rawName.slice(0, 14));
+      writeStorage(cacheKey, rawName.slice(0, 16));
     }
     const cachedName = readStorage(cacheKey, '');
-    const displayNick = (rawName || cachedName || `Apple玩家_${appleSub.slice(-4)}`).slice(0, 14);
+    const displayNick = (rawName || cachedName || `Player_${appleSub.slice(-4)}`).slice(0, 16);
     const maskedEmail = resp.email
       ? resp.email.replace(/(.{2}).+(@.+)/, '$1***$2')
-      : 'Apple ID 已隐藏邮箱';
+      : 'Apple Private Relay';
 
     if (API_BASE) {
       try {
@@ -172,7 +172,7 @@ export async function loginWithApple(
       phoneMasked: maskedEmail,
       email: resp.email ?? undefined,
       nickname: displayNick,
-      homeCity: homeCityInput || '武汉',
+      homeCity: homeCityInput || 'Wuhan',
       loginAt: Date.now(),
     };
     saveUser(user);
@@ -182,16 +182,16 @@ export async function loginWithApple(
     if (/cancel|1001/i.test(msg)) {
       return { ok: false, cancelled: true };
     }
-    return { ok: false, error: `Apple 授权登录失败：${msg}` };
+    return { ok: false, error: `Apple Sign In failed: ${msg}` };
   }
 }
 
 export async function sendPhoneOtp(
   phone: string,
 ): Promise<{ ok: boolean; demoCode?: string; error?: string }> {
-  const clean = phone.trim();
-  if (!isValidCnPhone(clean)) {
-    return { ok: false, error: '请输入正确的 11 位中国大陆手机号' };
+  const clean = phone.trim().replace(/[\s-]/g, '');
+  if (!isValidPhone(clean)) {
+    return { ok: false, error: 'Please enter a valid phone number (7-15 digits).' };
   }
 
   if (API_BASE) {
@@ -202,15 +202,15 @@ export async function sendPhoneOtp(
         body: JSON.stringify({ phone: clean }),
       });
       if (!res.ok) {
-        return { ok: false, error: '验证码发送失败，请稍后重试' };
+        return { ok: false, error: 'Failed to send verification code. Please retry.' };
       }
       return { ok: true };
     } catch {
-      return { ok: false, error: '网络异常，无法连接认证服务' };
+      return { ok: false, error: 'Network error. Could not reach auth service.' };
     }
   }
 
-  // Local/Demo OTP mode (works offline in Web & App when no backend API is configured)
+  // Local/Demo OTP mode (works offline when no backend API is configured)
   const code = String(Math.floor(100000 + Math.random() * 900000));
   pendingOtp = {
     phone: clean,
@@ -224,16 +224,16 @@ export async function verifyPhoneLogin(
   phone: string,
   code: string,
   nicknameInput?: string,
-  homeCityInput = '武汉',
+  homeCityInput = 'Wuhan',
 ): Promise<{ ok: boolean; user?: AuthUser; error?: string }> {
-  const cleanPhone = phone.trim();
+  const cleanPhone = phone.trim().replace(/[\s-]/g, '');
   const cleanCode = code.trim();
 
-  if (!isValidCnPhone(cleanPhone)) {
-    return { ok: false, error: '请输入正确的 11 位手机号' };
+  if (!isValidPhone(cleanPhone)) {
+    return { ok: false, error: 'Please enter a valid phone number.' };
   }
   if (!/^\d{6}$/.test(cleanCode)) {
-    return { ok: false, error: '请输入 6 位数字验证码' };
+    return { ok: false, error: 'Please enter the 6-digit verification code.' };
   }
 
   if (API_BASE) {
@@ -249,7 +249,7 @@ export async function verifyPhoneLogin(
         }),
       });
       if (!res.ok) {
-        return { ok: false, error: '验证码错误或已过期' };
+        return { ok: false, error: 'Invalid or expired verification code.' };
       }
       const data = (await res.json()) as { user: AuthUser };
       saveUser({
@@ -259,7 +259,7 @@ export async function verifyPhoneLogin(
       });
       return { ok: true, user: data.user };
     } catch {
-      return { ok: false, error: '登录请求失败，请检查网络' };
+      return { ok: false, error: 'Sign-in request failed. Please check your connection.' };
     }
   }
 
@@ -269,17 +269,17 @@ export async function verifyPhoneLogin(
     pendingOtp.expiresAt < Date.now() ||
     pendingOtp.code !== cleanCode
   ) {
-    return { ok: false, error: '验证码错误或已过期，请先点击获取验证码' };
+    return { ok: false, error: 'Invalid or expired code. Tap "Send Code" first.' };
   }
 
-  const nick = nicknameInput?.trim() || `想你捏_${cleanPhone.slice(-4)}`;
+  const nick = nicknameInput?.trim() || `Squish_${cleanPhone.slice(-4)}`;
   const user: AuthUser = {
     id: `u_${cleanPhone}`,
     provider: 'phone',
     phone: cleanPhone,
     phoneMasked: maskPhone(cleanPhone),
-    nickname: nick.slice(0, 14),
-    homeCity: homeCityInput || '武汉',
+    nickname: nick.slice(0, 16),
+    homeCity: homeCityInput || 'Wuhan',
     loginAt: Date.now(),
   };
   pendingOtp = null;
@@ -287,29 +287,9 @@ export async function verifyPhoneLogin(
   return { ok: true, user };
 }
 
-export function quickOneTapAuthorize(
-  phone: string,
-  nicknameInput?: string,
-  homeCityInput = '武汉',
-): AuthUser | null {
-  const clean = phone.trim();
-  if (!isValidCnPhone(clean)) return null;
-  const user: AuthUser = {
-    id: `u_${clean}`,
-    provider: 'phone',
-    phone: clean,
-    phoneMasked: maskPhone(clean),
-    nickname: (nicknameInput?.trim() || `想你捏_${clean.slice(-4)}`).slice(0, 14),
-    homeCity: homeCityInput || '武汉',
-    loginAt: Date.now(),
-  };
-  saveUser(user);
-  return user;
-}
-
 export function updateProfile(newNickname: string, newHomeCity?: string): AuthUser | null {
   if (!currentUser) return null;
-  const trimmed = newNickname.trim().slice(0, 14) || currentUser.nickname;
+  const trimmed = newNickname.trim().slice(0, 16) || currentUser.nickname;
   const updated: AuthUser = {
     ...currentUser,
     nickname: trimmed,
