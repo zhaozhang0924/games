@@ -11,7 +11,7 @@ import {
 } from './config/toys';
 import { ParticleCanvas } from './fx/particleCanvas';
 import { buildToyParts } from './geometry/toyBuilder';
-import { createToyMaterialFactory } from './materials/toyMaterial';
+import { createToyMaterialFactory, getToyFurLength } from './materials/toyMaterial';
 import { SquishyRig, type ContactId } from './physics/squishyRig';
 import { StageRenderer, type ToyInstance } from './renderer/stageRenderer';
 import { initAdService } from './services/ads';
@@ -47,6 +47,7 @@ const trayEl = byId<HTMLDivElement>('tray');
 const trayPrevBtn = byId<HTMLButtonElement>('trayPrev');
 const trayNextBtn = byId<HTMLButtonElement>('trayNext');
 const plazaSwitchEl = byId<HTMLElement>('plazaSwitch');
+const plushBtn = byId<HTMLButtonElement>('plushBtn');
 const modeBtn = byId<HTMLButtonElement>('mode');
 const modesEl = byId<HTMLDivElement>('modes');
 const feelingEl = byId<HTMLSpanElement>('feeling');
@@ -66,6 +67,7 @@ const modalRoot = byId<HTMLDivElement>('modalRoot');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let modeIndex = readIntStorage('mode', 1, 2);
+let plushEnabled = readStorage('plush', 'on') !== 'off';
 let squeezeCount = readIntStorage('count', 0, 1e9);
 const sound = new SoundEngine(readStorage('sound', 'on') === 'on');
 const fx = new ParticleCanvas(fxCanvas, reducedMotion);
@@ -187,16 +189,67 @@ function getOrCreateToyButton(spec: ToySpec): HTMLButtonElement {
   return button;
 }
 
+function syncPlushUi(): void {
+  plushBtn.classList.toggle('active', plushEnabled);
+  plushBtn.setAttribute('aria-pressed', String(plushEnabled));
+  plushBtn.textContent = plushEnabled ? '🧶 毛绒' : '🍮 软胶';
+  plushBtn.title = plushEnabled ? '当前：毛绒绒质感（点击切换软胶）' : '当前：软胶质感（点击切换毛绒）';
+  writeStorage('plush', plushEnabled ? 'on' : 'off');
+}
+
+function applyPlushToInstance(inst: ToyInstance): void {
+  inst.params.plush.value = plushEnabled ? 1 : 0;
+  for (const child of inst.scene.children) {
+    if (child.userData.isFurShell) {
+      child.visible = plushEnabled;
+    }
+  }
+}
+
+function togglePlushMode(): void {
+  plushEnabled = !plushEnabled;
+  syncPlushUi();
+  for (const inst of instanceCache.values()) {
+    applyPlushToInstance(inst);
+    stage.renderThumbnail(inst.button.querySelector('canvas')!, inst);
+  }
+  stage.resize(currentToy, stageEl.getBoundingClientRect());
+  sound.tap();
+  showNotice(plushEnabled ? '已切换：毛绒绒玩偶质感 🧶' : '已切换：软胶 Q 弹质感 🍮');
+  requestRender();
+}
+
+const FUR_SHELL_FRACS = [0.2, 0.4, 0.6, 0.8, 1.0] as const;
+
 function getOrCreateToyInstance(spec: ToySpec): ToyInstance {
   const cached = instanceCache.get(spec.modelId);
   if (cached) return cached;
 
   const parts = buildToyParts(spec.modelId);
   const scene = new THREE.Scene();
-  const { params, make } = createToyMaterialFactory(spec.modelId);
+  const { params, make, makeFurShell } = createToyMaterialFactory(
+    spec.modelId,
+    plushEnabled ? 1 : 0,
+  );
 
   for (const part of parts) {
     scene.add(new THREE.Mesh(part.geometry, make(part.color, part.paint)));
+  }
+
+  // Add 5 shared-geometry concentric 3D fur shells onto main plush body/head/ear/limb parts
+  for (const part of parts) {
+    if (part.geometry.attributes.position.count < 600) continue;
+    const furLen = getToyFurLength(spec.modelId, part.paint);
+    for (let s = 0; s < FUR_SHELL_FRACS.length; s++) {
+      const shell = new THREE.Mesh(
+        part.geometry,
+        makeFurShell(part.color, part.paint, FUR_SHELL_FRACS[s], furLen),
+      );
+      shell.userData.isFurShell = true;
+      shell.renderOrder = s + 1;
+      shell.visible = plushEnabled;
+      scene.add(shell);
+    }
   }
 
   const button = getOrCreateToyButton(spec);
@@ -396,7 +449,8 @@ function renderFrame(): void {
 function pickToySurface(clientX: number, clientY: number): THREE.Vector3 | undefined {
   ndc.set((2 * clientX) / stage.width - 1, 1 - (2 * clientY) / stage.height);
   raycaster.setFromCamera(ndc, stage.camera);
-  const hit = raycaster.intersectObjects(currentToy.scene.children, false)[0];
+  const baseMeshes = currentToy.scene.children.filter((c) => !c.userData.isFurShell);
+  const hit = raycaster.intersectObjects(baseMeshes, false)[0];
   if (hit) {
     return currentToy.scene.worldToLocal(hit.point);
   }
@@ -579,7 +633,7 @@ function bindEvents(): void {
     }
   });
 
-  plazaSwitchEl.querySelectorAll<HTMLButtonElement>('.plaza-tab').forEach((btn) => {
+  plazaSwitchEl.querySelectorAll<HTMLButtonElement>('.plaza-tab[data-plaza]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetPlaza = btn.dataset.plaza as ToyCategory;
       if (targetPlaza !== activePlaza) {
@@ -588,6 +642,8 @@ function bindEvents(): void {
       }
     });
   });
+
+  plushBtn.addEventListener('click', togglePlushMode);
 
   gameCanvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
@@ -813,6 +869,7 @@ try {
   updateCounter(false);
   syncAuthUi();
   syncQuotaUi();
+  syncPlushUi();
   syncSoundUi();
   selectMode(modeIndex);
   fx.resize();

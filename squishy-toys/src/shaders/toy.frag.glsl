@@ -10,6 +10,7 @@ uniform float stretch;
 uniform float joy;
 uniform sampler2D cityBadge;
 uniform float hasCityBadge;
+uniform float plush;
 
 varying vec3 vN, vUnit, vRest, vWorld;
 varying float vAO;
@@ -633,34 +634,46 @@ void main() {
   vec3 n = normalize(vN);
   vec3 albedo = colorize(baseColor, vRest, vUnit);
 
+  // Soft 3D micro-fleece nap modulation when in plush (毛绒绒) mode
+  float fleeceGrain = 0.;
+  if (plush > .5) {
+    vec3 fp = vRest * 32.;
+    float f1 = sin(fp.x * 1.3 + sin(fp.y * 1.7 + fp.z)) * cos(fp.y * 1.4 - cos(fp.z * 1.5));
+    float f2 = fract(sin(dot(floor(vRest * 56.), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    fleeceGrain = (f1 * .5 + (f2 - .5)) * .065;
+    albedo = clamp(albedo * (1. + fleeceGrain), 0., 1.);
+  }
+
   float key = dot(n, normalize(vec3(-.66, .84, .68)));
   float light = smoothstep(-.88, 1.11, key);
   float soft = 1. - light;
-  vec3 shadow = vec3(.767, .606, .648);
+  vec3 shadow = mix(vec3(.767, .606, .648), vec3(.77, .68, .75), plush);
   vec3 c = albedo * mix(shadow, vec3(1.016, 1.015, 1.006), light);
   c += vec3(.058, .019, .007) * soft;
 
-  float edge = pow(1. - sat(n.z), 2.);
+  float edge = pow(1. - sat(n.z), mix(2., 1.45, plush));
   float bounced = smoothstep(.35, .97, -n.y);
   c += vec3(.097, .071, .052) * bounced;
-  c += vec3(.128, .116, .12) * edge * (.52 + .48 * light);
+  vec3 velvetRim = mix(vec3(.128, .116, .12), mix(albedo, vec3(1., .98, .96), .52) * .30, plush);
+  c += velvetRim * edge * (.52 + .48 * light);
   c += vec3(.072, .051, .039) * smoothstep(.61, .939, n.x) * smoothstep(-.6, .64, n.y);
 
-  // Broad studio lights and a small bloom on the rubber skin.
+  // Studio rubber gloss (silicone mode) vs soft matte plush wool sheen (plush mode)
+  float rubber = 1. - plush;
   vec3 halfV = normalize(vec3(-.43, .58, 1.05));
   float glossy = max(0., dot(n, halfV));
-  c += vec3(.125, .124, .105) * pow(glossy, 18.);
-  c += vec3(.094, .086, .082) * pow(glossy, 116.);
+  c += vec3(.125, .124, .105) * pow(glossy, 18.) * mix(1., .22, plush);
+  c += vec3(.094, .086, .082) * pow(glossy, 116.) * rubber;
 
   vec2 panel = vec2(n.x * .83 + n.y * .558, -n.x * .558 + n.y * .83);
   float gloss = oval(panel - vec2(-.156, .711), vec2(.169, .056));
-  c += vec3(.184, .203, .222) * (1. - smoothstep(-.036, .051, gloss)) * smoothstep(.23, .65, n.z);
+  c += vec3(.184, .203, .222) * (1. - smoothstep(-.036, .051, gloss)) * smoothstep(.23, .65, n.z) * rubber;
 
   float aos = vAO * (1. - .129 * exp(-max(0., vWorld.y) * 9.5));
   c *= mix(vec3(.266, .074, .125), vec3(1.), aos);
 
   float pores = fract(sin(dot(gl_FragCoord.xy, vec2(12.431, 72.217))) * 4328.545);
-  c += (pores - .5) * .014;
+  c += (pores - .5) * mix(.014, .024, plush);
 
   if (modelId == 17 && (paint == 1 || paint == 17) && vRest.z > .20) {
     c = larvaFace(c, vRest, paint == 17);

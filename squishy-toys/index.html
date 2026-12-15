@@ -153,12 +153,22 @@
           </button>
         </div>
       </header>
-      <nav id="plazaSwitch" class="ceramic plaza-switch" role="tablist" aria-label="切换公仔广场">
+      <nav id="plazaSwitch" class="ceramic plaza-switch" role="tablist" aria-label="切换公仔广场与材质">
         <button type="button" class="plaza-tab active" data-plaza="city" aria-selected="true">
           🏙️ 城市公仔
         </button>
         <button type="button" class="plaza-tab" data-plaza="universal" aria-selected="false">
           🧸 通用广场
+        </button>
+        <span class="plaza-sep" aria-hidden="true"></span>
+        <button
+          type="button"
+          id="plushBtn"
+          class="plaza-tab plush-toggle active"
+          aria-pressed="true"
+          title="切换毛绒绒 / 软胶质感"
+        >
+          🧶 毛绒
         </button>
       </nav>
       <div id="bubble" class="ceramic dialect-bubble" role="status" hidden></div>

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { getToySpecByModelId } from '../config/toys';
-import toyVertexShader from '../shaders/toy.vert.glsl?raw';
+import furShellFragmentShader from '../shaders/furShell.frag.glsl?raw';
+import furShellVertexShader from '../shaders/furShell.vert.glsl?raw';
 import toyFragmentShader from '../shaders/toy.frag.glsl?raw';
+import toyVertexShader from '../shaders/toy.vert.glsl?raw';
 import { createCityBadgeTexture, getFallbackBadgeTexture } from './cityBadge';
 
 export interface ToyUniformParams {
@@ -15,18 +17,32 @@ export interface ToyUniformParams {
   look: { value: THREE.Vector2 };
   cityBadge: { value: THREE.Texture };
   hasCityBadge: { value: number };
+  plush: { value: number };
 }
 
 export interface ToyMaterialFactory {
   params: ToyUniformParams;
   make(colorHex: string, paint?: number): THREE.ShaderMaterial;
+  makeFurShell(
+    colorHex: string,
+    paint: number,
+    shellFrac: number,
+    furLength: number,
+  ): THREE.ShaderMaterial;
+}
+
+const EXTRA_FLUFFY_IDS = new Set([1, 7, 11, 18, 100, 101, 109, 132, 134, 135]);
+
+export function getToyFurLength(modelId: number, paint: number): number {
+  if (paint === 20) return 0.036;
+  return EXTRA_FLUFFY_IDS.has(modelId) ? 0.088 : 0.072;
 }
 
 function toSrgbColor(hex: string): THREE.Color {
   return new THREE.Color(hex).convertLinearToSRGB();
 }
 
-export function createToyMaterialFactory(modelId: number): ToyMaterialFactory {
+export function createToyMaterialFactory(modelId: number, initialPlush = 1): ToyMaterialFactory {
   const spec = getToySpecByModelId(modelId);
   const badgeTex = spec.city
     ? createCityBadgeTexture(
@@ -47,6 +63,7 @@ export function createToyMaterialFactory(modelId: number): ToyMaterialFactory {
     look: { value: new THREE.Vector2() },
     cityBadge: { value: badgeTex },
     hasCityBadge: { value: spec.city ? 1 : 0 },
+    plush: { value: initialPlush },
   };
 
   return {
@@ -60,6 +77,27 @@ export function createToyMaterialFactory(modelId: number): ToyMaterialFactory {
           ...params,
           baseColor: { value: toSrgbColor(colorHex) },
           paint: { value: paint },
+        },
+      });
+    },
+    makeFurShell(
+      colorHex: string,
+      paint: number,
+      shellFrac: number,
+      furLength: number,
+    ): THREE.ShaderMaterial {
+      return new THREE.ShaderMaterial({
+        vertexShader: furShellVertexShader,
+        fragmentShader: furShellFragmentShader,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        uniforms: {
+          ...params,
+          baseColor: { value: toSrgbColor(colorHex) },
+          paint: { value: paint },
+          shellFrac: { value: shellFrac },
+          furLength: { value: furLength },
         },
       });
     },

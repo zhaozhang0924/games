@@ -230,6 +230,25 @@ button:focus-visible {
   box-shadow: 0 2px 8px #6c7bff44;
 }
 
+.plaza-sep {
+  width: 1.5px;
+  height: 18px;
+  margin: 0 2px;
+  border-radius: 2px;
+  background: #d8e2ff;
+}
+
+.plaza-tab.plush-toggle {
+  padding: 0 13px;
+  color: #7c5b9e;
+}
+
+.plaza-tab.plush-toggle.active {
+  color: #fff;
+  background: linear-gradient(135deg, #ff85ae 0%, #ffa96b 100%);
+  box-shadow: 0 2px 8px #ff85ae44;
+}
+
 /* Dialect Speech Bubble */
 .dialect-bubble {
   position: absolute;

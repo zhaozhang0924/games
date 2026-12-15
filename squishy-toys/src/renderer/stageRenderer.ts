@@ -102,7 +102,7 @@ export class StageRenderer {
     floor.position.y = -0.002;
     this.decor.add(floor);
 
-    const decorMaterialFactory = createToyMaterialFactory(0);
+    const decorMaterialFactory = createToyMaterialFactory(0, 0);
     this.props = DECOR_SPECS.map((spec) => {
       const geometry =
         spec.kind === 'dot'
@@ -259,12 +259,24 @@ export class StageRenderer {
 
   private renderShadow(scene: THREE.Scene): void {
     const renderer = this.renderer;
+    const hiddenShells: THREE.Object3D[] = [];
+    for (const child of scene.children) {
+      if (child.userData.isFurShell && child.visible) {
+        child.visible = false;
+        hiddenShells.push(child);
+      }
+    }
+
     renderer.setRenderTarget(this.rtA);
     renderer.setClearColor(0, 0);
     renderer.clear();
     scene.overrideMaterial = this.shadowCaptureMaterial;
     renderer.render(scene, this.downCamera);
     scene.overrideMaterial = null;
+
+    for (const shell of hiddenShells) {
+      shell.visible = true;
+    }
 
     const uniforms = this.blurQuad.material.uniforms;
     renderer.setRenderTarget(this.rtB);
