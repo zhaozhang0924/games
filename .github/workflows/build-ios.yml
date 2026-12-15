@@ -87,6 +87,7 @@ jobs:
               archive \
               DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
               CODE_SIGN_STYLE=Automatic \
+              ENABLE_USER_SCRIPT_SANDBOXING=NO \
               CURRENT_PROJECT_VERSION="$BUILD_NUM"
 
             # Export signed IPA artifact
@@ -164,6 +165,7 @@ jobs:
               CODE_SIGN_STYLE=Manual \
               CODE_SIGN_IDENTITY="Apple Distribution" \
               PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+              ENABLE_USER_SCRIPT_SANDBOXING=NO \
               CURRENT_PROJECT_VERSION="$BUILD_NUM"
 
             cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
@@ -213,7 +215,8 @@ jobs:
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGN_IDENTITY="" \
-              CODE_SIGN_ENTITLEMENTS=""
+              CODE_SIGN_ENTITLEMENTS="" \
+              ENABLE_USER_SCRIPT_SANDBOXING=NO
 
             mkdir -p "$RUNNER_TEMP/Payload"
             cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/Payload/"
