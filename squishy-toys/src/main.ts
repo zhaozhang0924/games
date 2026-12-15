@@ -38,13 +38,23 @@ interface ActivePointer {
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const nowSec = (): number => performance.now() / 1000;
 
+const mainEl = document.querySelector('main') as HTMLElement;
 const backdropCanvas = byId<HTMLCanvasElement>('backdrop');
 const gameCanvas = byId<HTMLCanvasElement>('game');
 const fxCanvas = byId<HTMLCanvasElement>('fx');
 const stageEl = byId<HTMLDivElement>('stage');
 const noticeEl = byId<HTMLDivElement>('notice');
-const scenicPillBtn = byId<HTMLButtonElement>('scenicPill');
-const scenicTextEl = byId<HTMLSpanElement>('scenicText');
+const scenicCardEl = byId<HTMLElement>('scenicCard');
+const scenicTitleEl = byId<HTMLElement>('scenicTitle');
+const scenicHotTagEl = byId<HTMLSpanElement>('scenicHotTag');
+const spotPrevBtn = byId<HTMLButtonElement>('spotPrevBtn');
+const spotNextBtn = byId<HTMLButtonElement>('spotNextBtn');
+const spotCounterEl = byId<HTMLSpanElement>('spotCounter');
+const scenicMapOpenBtn = byId<HTMLButtonElement>('scenicMapOpenBtn');
+const scenicToggleBtn = byId<HTMLButtonElement>('scenicToggleBtn');
+const scenicDescEl = byId<HTMLParagraphElement>('scenicDesc');
+const scenicCameraEl = byId<HTMLElement>('scenicCamera');
+const scenicTimeEl = byId<HTMLElement>('scenicTime');
 const bubbleEl = byId<HTMLDivElement>('bubble');
 const tallyEl = byId<HTMLDivElement>('tally');
 const countEl = byId<HTMLElement>('count');
@@ -79,6 +89,7 @@ const sound = new SoundEngine(readStorage('sound', 'on') === 'on');
 const fx = new ParticleCanvas(fxCanvas, reducedMotion);
 const backdrop = new ScenicBackdrop(backdropCanvas, reducedMotion);
 let currentSpotIndex = 0;
+let scenicCollapsed = innerHeight < 560;
 
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -328,17 +339,52 @@ function switchPlaza(category: ToyCategory, targetModelId?: number, animate = tr
   requestAnimationFrame(syncTrayArrows);
 }
 
+function syncStageLayout(): void {
+  if (!currentToy) return;
+  const scenic = getCityScenicInfo(currentToy.spec.modelId);
+  if (scenic && !scenicCardEl.hidden) {
+    mainEl.classList.add('has-scenic');
+    const cardRect = scenicCardEl.getBoundingClientRect();
+    const minStageH = innerHeight < 640 ? 150 : 210;
+    const footerEl = document.querySelector('footer');
+    const footTop = footerEl ? footerEl.getBoundingClientRect().top : innerHeight - 140;
+    const stageTop = Math.min(Math.ceil(cardRect.bottom + 8), Math.max(120, Math.floor(footTop - minStageH)));
+    mainEl.style.setProperty('--stage-top', `${stageTop}px`);
+    mainEl.style.setProperty('--bubble-top', `${Math.max(stageTop - 4, 80)}px`);
+    stage.resize(currentToy, stageEl.getBoundingClientRect());
+    backdrop.setLayoutMetrics(cardRect.top + 16, stage.baseline);
+  } else {
+    mainEl.classList.remove('has-scenic');
+    mainEl.style.removeProperty('--stage-top');
+    mainEl.style.removeProperty('--bubble-top');
+    stage.resize(currentToy, stageEl.getBoundingClientRect());
+    backdrop.setLayoutMetrics(0, stage.baseline);
+  }
+}
+
 function syncScenicBackdrop(spotIndex = 0): void {
   const scenic = getCityScenicInfo(currentToy.spec.modelId);
   currentSpotIndex = spotIndex;
   backdrop.setScene(scenic, spotIndex);
   if (scenic) {
-    const spot = scenic.spots[spotIndex] ?? scenic.spots[0];
-    scenicTextEl.textContent = `${scenic.city} · ${spot.name}`;
-    scenicPillBtn.hidden = false;
+    const safeIdx = ((spotIndex % scenic.spots.length) + scenic.spots.length) % scenic.spots.length;
+    currentSpotIndex = safeIdx;
+    const spot = scenic.spots[safeIdx] ?? scenic.spots[0];
+    scenicTitleEl.textContent = `${scenic.city} · ${spot.name}`;
+    scenicHotTagEl.textContent = `📕 ${spot.hotTag}`;
+    spotCounterEl.textContent = `${safeIdx + 1}/${scenic.spots.length}`;
+    scenicDescEl.textContent = spot.desc;
+    scenicCameraEl.textContent = spot.cameraSpot;
+    scenicCameraEl.title = spot.cameraSpot;
+    scenicTimeEl.textContent = spot.bestTime;
+    scenicTimeEl.title = spot.bestTime;
+    scenicCardEl.classList.toggle('collapsed', scenicCollapsed);
+    scenicToggleBtn.textContent = scenicCollapsed ? '▾' : '▴';
+    scenicCardEl.hidden = false;
   } else {
-    scenicPillBtn.hidden = true;
+    scenicCardEl.hidden = true;
   }
+  syncStageLayout();
 }
 
 function selectToyByModelId(modelId: number, spotIndex = 0): void {
@@ -391,14 +437,13 @@ function selectToy(index: number, animate = true): void {
   if (animate) showNotice(currentToy.spec.name);
   writeStorage(`toy.${activePlaza}`, index);
   syncScenicBackdrop(0);
-  stage.resize(currentToy, stageEl.getBoundingClientRect());
   requestRender();
 }
 
 function handleResize(): void {
   releaseAllPointers();
-  stage.resize(currentToy, stageEl.getBoundingClientRect());
   backdrop.resize();
+  syncStageLayout();
   fx.resize();
   syncTrayArrows();
   requestRender();
@@ -832,8 +877,24 @@ function bindEvents(): void {
   mapBtn.addEventListener('click', () => {
     modals.openCityMapModal(currentToy.spec.modelId, currentSpotIndex);
   });
-  scenicPillBtn.addEventListener('click', () => {
+  scenicMapOpenBtn.addEventListener('click', () => {
     modals.openCityMapModal(currentToy.spec.modelId, currentSpotIndex);
+  });
+  spotPrevBtn.addEventListener('click', () => {
+    sound.tap();
+    syncScenicBackdrop(currentSpotIndex - 1);
+    requestRender();
+  });
+  spotNextBtn.addEventListener('click', () => {
+    sound.tap();
+    syncScenicBackdrop(currentSpotIndex + 1);
+    requestRender();
+  });
+  scenicToggleBtn.addEventListener('click', () => {
+    sound.tap();
+    scenicCollapsed = !scenicCollapsed;
+    syncScenicBackdrop(currentSpotIndex);
+    requestRender();
   });
   rankBtn.addEventListener('click', () => {
     modals.openLeaderboardModal(currentToy.spec.modelId);
@@ -928,6 +989,10 @@ try {
   backdrop.resize();
   fx.resize();
   switchPlaza(activePlaza, undefined, false);
+  requestAnimationFrame(() => {
+    syncStageLayout();
+    requestRender();
+  });
   blinkTimer = setTimeout(requestRender, 3500);
   // Gentle low-power ambient animation for drifting petals, snow, lanterns & clouds
   if (!reducedMotion.matches) {

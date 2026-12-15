@@ -31,6 +31,8 @@ export class ScenicBackdrop {
   private dpr = 1;
   private scenic: CityScenicInfo | null = null;
   private activeSpotIndex = 0;
+  private vistaHorizonY = 0;
+  private toyBaselineY = 0;
   private particles: AmbientParticle[] = [];
 
   constructor(canvas: HTMLCanvasElement, reducedMotion: MediaQueryList) {
@@ -60,6 +62,12 @@ export class ScenicBackdrop {
     this.draw(performance.now() / 1000);
   }
 
+  setLayoutMetrics(vistaHorizonY: number, toyBaselineY: number): void {
+    this.vistaHorizonY = vistaHorizonY;
+    this.toyBaselineY = toyBaselineY;
+    this.draw(performance.now() / 1000);
+  }
+
   resize(): void {
     this.dpr = Math.min(2, devicePixelRatio);
     this.width = innerWidth;
@@ -77,72 +85,130 @@ export class ScenicBackdrop {
     if (w <= 1 || h <= 1) return;
 
     const theme = this.scenic ?? UNIVERSAL_THEME;
-    const horizonY = h * 0.65;
+    const isCity = Boolean(this.scenic);
+    const horizonY = isCity
+      ? this.vistaHorizonY > 80
+        ? Math.max(h * 0.28, Math.min(h * 0.44, this.vistaHorizonY))
+        : h * 0.34
+      : h * 0.65;
+    const standY =
+      this.toyBaselineY > horizonY + 30
+        ? Math.min(h * 0.88, this.toyBaselineY)
+        : isCity
+          ? h * 0.75
+          : h * 0.72;
 
     // 1. Atmospheric multi-stop sky
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + h * 0.08);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + h * 0.1);
     skyGrad.addColorStop(0, theme.sky[0]);
-    skyGrad.addColorStop(0.54, theme.sky[1]);
+    skyGrad.addColorStop(0.56, theme.sky[1]);
     skyGrad.addColorStop(1, theme.sky[2]);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Soft luminous sun / moon halo behind landmarks
-    const sunX = w * (0.24 + (this.activeSpotIndex % 3) * 0.24);
-    const sunY = h * 0.24;
-    const sunR = Math.min(w, h) * 0.3;
+    // 2. Soft luminous sun / moon halo behind upper landmarks
+    const sunX = w * (0.28 + (this.activeSpotIndex % 3) * 0.22);
+    const sunY = isCity ? Math.max(66, horizonY * 0.46) : h * 0.24;
+    const sunR = Math.min(w, h) * (isCity ? 0.26 : 0.3);
     const sunGlow = ctx.createRadialGradient(sunX, sunY, sunR * 0.06, sunX, sunY, sunR);
-    sunGlow.addColorStop(0, 'rgba(255, 253, 244, 0.92)');
-    sunGlow.addColorStop(0.28, 'rgba(255, 246, 224, 0.45)');
+    sunGlow.addColorStop(0, 'rgba(255, 253, 244, 0.94)');
+    sunGlow.addColorStop(0.3, 'rgba(255, 246, 224, 0.5)');
     sunGlow.addColorStop(1, 'rgba(255, 246, 224, 0)');
     ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, w, horizonY + 80);
 
-    // 3. Soft illustrated drifting clouds
+    // 3. Soft illustrated drifting clouds in upper scenic sky
     const drift = this.reducedMotion.matches ? 0 : Math.sin(nowSec * 0.16) * 16;
-    this.drawCloud(w * 0.14 + drift, h * 0.19, Math.min(w, h) * 0.14, 0.62);
-    this.drawCloud(w * 0.84 - drift * 0.8, h * 0.23, Math.min(w, h) * 0.16, 0.56);
-    this.drawCloud(w * 0.48 + drift * 0.5, h * 0.14, Math.min(w, h) * 0.11, 0.42);
+    const cloudY1 = isCity ? Math.max(62, horizonY * 0.42) : h * 0.19;
+    const cloudY2 = isCity ? Math.max(76, horizonY * 0.56) : h * 0.23;
+    const cloudY3 = isCity ? Math.max(48, horizonY * 0.3) : h * 0.14;
+    this.drawCloud(w * 0.14 + drift, cloudY1, Math.min(w, h) * 0.12, 0.66);
+    this.drawCloud(w * 0.85 - drift * 0.8, cloudY2, Math.min(w, h) * 0.135, 0.6);
+    this.drawCloud(w * 0.5 + drift * 0.5, cloudY3, Math.min(w, h) * 0.095, 0.46);
 
-    // 4. Layered distant misty hills
-    this.drawRollingHills(horizonY, theme.accent, 0.13, 0.08, 0);
-    this.drawRollingHills(horizonY + 12, theme.accent, 0.2, 0.055, 1.8);
+    // 4. Layered distant misty hills behind the landmark skyline
+    this.drawRollingHills(horizonY, theme.accent, isCity ? 0.16 : 0.13, isCity ? 0.055 : 0.08, 0);
+    this.drawRollingHills(horizonY + 8, theme.accent, isCity ? 0.24 : 0.2, isCity ? 0.038 : 0.055, 1.8);
 
-    // 5. City-specific illustrated iconic landmarks (or dreamy universal cloud castle meadow!)
+    // 5. City-specific illustrated iconic landmarks prominently in the upper vista!
     if (this.scenic) {
       this.drawCityLandmark(this.scenic.art, horizonY, this.scenic.accent);
     } else {
       this.drawUniversalMeadow(horizonY);
     }
 
-    // 6. Soft pastel viewing terrace / foreground stage (supports 3D toy contact shadow!)
-    const floorGrad = ctx.createLinearGradient(0, horizonY - 10, 0, h);
+    // 6. Scenic foreground viewing terrace / plaza where the 3D toy stands!
+    const floorGrad = ctx.createLinearGradient(0, horizonY - 8, 0, h);
     floorGrad.addColorStop(0, theme.terrace[0]);
-    floorGrad.addColorStop(1, theme.terrace[1]);
+    floorGrad.addColorStop(0.58, theme.terrace[1]);
+    floorGrad.addColorStop(1, theme.terrace[0]);
     ctx.fillStyle = floorGrad;
     ctx.beginPath();
-    ctx.moveTo(0, horizonY + 10);
-    ctx.quadraticCurveTo(w * 0.5, horizonY - 22, w, horizonY + 10);
+    ctx.moveTo(0, horizonY + 8);
+    ctx.quadraticCurveTo(w * 0.5, horizonY - 18, w, horizonY + 8);
     ctx.lineTo(w, h);
     ctx.lineTo(0, h);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle soft elliptical spotlight glow right under the toy
-    const spotR = Math.min(w, h) * 0.42;
-    const spot = ctx.createRadialGradient(w * 0.5, h * 0.72, 10, w * 0.5, h * 0.72, spotR);
-    spot.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-    spot.addColorStop(0.65, 'rgba(255, 255, 255, 0.18)');
-    spot.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = spot;
-    ctx.fillRect(0, horizonY - 30, w, h - horizonY + 30);
+    // Scenic viewing-plaza stone paving perspective lines & lush side embankments (City mode)
+    if (isCity) {
+      ctx.save();
+      // Subtle scenic promenade perspective fan leading from horizon toward the standing toy
+      ctx.strokeStyle = hexToRgba(theme.accent, 0.11);
+      ctx.lineWidth = 1.4;
+      for (let i = -3; i <= 3; i++) {
+        const topX = w * 0.5 + i * (w * 0.085);
+        const botX = w * 0.5 + i * (w * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(topX, horizonY + 6);
+        ctx.lineTo(botX, h);
+        ctx.stroke();
+      }
+      // Subtle horizontal terrace depth arcs
+      for (const frac of [0.22, 0.46, 0.72]) {
+        const arcY = horizonY + (h - horizonY) * frac;
+        ctx.beginPath();
+        ctx.moveTo(0, arcY + 6);
+        ctx.quadraticCurveTo(w * 0.5, arcY - 12, w, arcY + 6);
+        ctx.stroke();
+      }
+      // Scenic oval viewing plinth / sunlit stone pad right underneath the standing toy!
+      const padRx = Math.min(w * 0.36, 210);
+      const padRy = Math.max(24, Math.min(h * 0.052, 46));
+      const padGrad = ctx.createRadialGradient(w * 0.5, standY + 2, padRx * 0.08, w * 0.5, standY + 2, padRx);
+      padGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      padGrad.addColorStop(0.68, hexToRgba(theme.accent, 0.13));
+      padGrad.addColorStop(1, hexToRgba(theme.accent, 0));
+      ctx.fillStyle = padGrad;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, standY + 4, padRx, padRy, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Subtle glossy horizon ribbon separator
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.lineWidth = 2.5;
+      // Delicate white ring accent around the scenic standing plinth
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, standY + 4, padRx * 0.76, padRy * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Subtle soft elliptical spotlight glow right under universal toy
+      const spotR = Math.min(w, h) * 0.42;
+      const spot = ctx.createRadialGradient(w * 0.5, standY, 10, w * 0.5, standY, spotR);
+      spot.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+      spot.addColorStop(0.65, 'rgba(255, 255, 255, 0.18)');
+      spot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, horizonY - 30, w, h - horizonY + 30);
+    }
+
+    // Subtle glossy horizon promenade railing ribbon
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(0, horizonY + 10);
-    ctx.quadraticCurveTo(w * 0.5, horizonY - 22, w, horizonY + 10);
+    ctx.moveTo(0, horizonY + 8);
+    ctx.quadraticCurveTo(w * 0.5, horizonY - 18, w, horizonY + 8);
     ctx.stroke();
 
     // 7. Ambient city weather / festive particles (petals, snow, lanterns, waves, bamboo, sparkles)
@@ -231,14 +297,14 @@ export class ScenicBackdrop {
   private drawCityLandmark(art: LandmarkArt, horizonY: number, accent: string): void {
     const ctx = this.ctx;
     const w = this.width;
-    const u = Math.min(w, this.height);
-    const leftX = w * 0.18;
-    const rightX = w * 0.82;
+    const u = Math.min(w, this.height * 0.84);
+    const leftX = w * 0.24;
+    const rightX = w * 0.76;
 
     ctx.save();
-    const primary = hexToRgba(accent, 0.34);
-    const secondary = hexToRgba(accent, 0.22);
-    const warmGold = 'rgba(255, 224, 132, 0.58)';
+    const primary = hexToRgba(accent, 0.56);
+    const secondary = hexToRgba(accent, 0.36);
+    const warmGold = 'rgba(255, 220, 118, 0.84)';
 
     // Subtle river / lake reflection shimmer band above horizon
     const waterGrad = ctx.createLinearGradient(0, horizonY - u * 0.06, 0, horizonY + 14);

@@ -168,11 +168,29 @@
           🧸 通用广场
         </button>
       </nav>
-      <button id="scenicPill" class="ceramic scenic-pill" hidden title="点击查看当前城市景点地图与全国城市地图">
-        <span class="scenic-pin-ic">📍</span>
-        <span id="scenicText">武汉 · 黄鹤楼</span>
-        <span class="scenic-more">地图 ▸</span>
-      </button>
+      <section id="scenicCard" class="scenic-card" hidden aria-label="当前城市景点攻略">
+        <div class="scenic-card-head">
+          <div class="scenic-card-title">
+            <span class="scenic-pin-ic">📍</span>
+            <strong id="scenicTitle">武汉 · 黄鹤楼红墙</strong>
+            <span id="scenicHotTag" class="scenic-hot-badge">📕 小红书爆火</span>
+          </div>
+          <div class="scenic-card-actions">
+            <button type="button" id="spotPrevBtn" class="scenic-mini-btn" aria-label="上一个景点" title="上一个景点">‹</button>
+            <span id="spotCounter" class="spot-counter">1/4</span>
+            <button type="button" id="spotNextBtn" class="scenic-mini-btn" aria-label="下一个景点" title="下一个景点">›</button>
+            <button type="button" id="scenicMapOpenBtn" class="scenic-map-btn" title="查看景点地图与全国 37 城地图">🗺️ 地图</button>
+            <button type="button" id="scenicToggleBtn" class="scenic-mini-btn" aria-label="收起或展开攻略" title="收起/展开攻略">▴</button>
+          </div>
+        </div>
+        <div id="scenicCardBody" class="scenic-card-body">
+          <p id="scenicDesc" class="scenic-desc"></p>
+          <div class="scenic-tips">
+            <div class="scenic-tip-item"><span>📷 机位</span><b id="scenicCamera"></b></div>
+            <div class="scenic-tip-item"><span>⏰ 时段</span><b id="scenicTime"></b></div>
+          </div>
+        </div>
+      </section>
       <div id="bubble" class="ceramic dialect-bubble" role="status" hidden></div>
       <footer>
         <div class="material">
