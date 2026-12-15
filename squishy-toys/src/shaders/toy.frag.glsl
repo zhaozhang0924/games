@@ -234,6 +234,14 @@ vec3 colorize(vec3 c, vec3 p, vec3 u) {
     float spot = mask(oval(vec2(p.x, p.y - .82), vec2(.40, .34))) * smoothstep(.22, .45, -p.z);
     c = mix(c, vec3(.11, .11, .13), spot);
   }
+  if (paint == 1 && modelId == 100 && hasCityBadge > .5 && p.z > .35) {
+    // Print stitched 「武汉」 city badge cleanly on lower belly of the seamless Garlic Bird puffball!
+    vec2 bUv = vec2(p.x / 1.18 + .5, (p.y - .56) / .70 + .5);
+    if (bUv.x >= 0. && bUv.x <= 1. && bUv.y >= 0. && bUv.y <= 1.) {
+      vec4 badge = texture2D(cityBadge, bUv);
+      c = mix(c, badge.rgb, badge.a * smoothstep(.35, .58, p.z));
+    }
+  }
   if (paint == 20 && hasCityBadge > .5 && u.z > .22) {
     // City mascot shirt printed with crisp Chinese city name via CanvasTexture!
     vec2 bUv = vec2(u.x / 1.18 + .5, u.y / .94 + .48);
@@ -300,12 +308,12 @@ vec3 face(vec3 c, vec3 p) {
   vec2 cp = vec2(ep.x * k, ep.y) - look * .12;
   float lid = 1. - smoothstep(.58, .91, closed);
 
-  // Cheek blush (customized for Pikachu red cheeks, omitted for Totoro, Hello Kitty & Snoopy forehead)
+  // Cheek blush (customized for Pikachu red cheeks, omitted for Totoro, Hello Kitty, Snoopy & real Garlic Bird)
   vec2 b = vec2(q.x - eye.x - .174, q.y - eye.y + .177);
   if (modelId == 8) {
     vec2 pb = vec2(q.x - eye.x - .26, q.y - eye.y + .22);
     c = mix(c, vec3(1., .22, .19), disc(pb, .175) * .96);
-  } else if (modelId != 11 && modelId != 16 && modelId != 18) {
+  } else if (modelId != 11 && modelId != 16 && modelId != 18 && modelId != 100) {
     float blushScale = modelId == 10 ? (.22 + .45 * smile) : (.73 + .19 * smile);
     float cheek = length(b / vec2(.191, .099));
     c = mix(c, vec3(1., .438, .53), blushScale * exp(-.69 * cheek * cheek));
@@ -334,11 +342,12 @@ vec3 face(vec3 c, vec3 p) {
     c = mix(c, vec3(.99, .98, .95), sclera);
     c = mix(c, vec3(.14, .12, .12), disc(cur - look * .16 - vec2(0., -.08), .36) * halfCut * lid);
     c = mix(c, ink, roundLine(cur, vec2(-1.1, .20), vec2(1.1, .20), .12) * lid);
-  } else if (modelId == 16 || modelId == 18) {
-    // Hello Kitty & Snoopy classic glossy solid black oval eyes
-    vec3 kittyEye = vec3(.10, .09, .10);
-    kittyEye = mix(kittyEye, vec3(1.), disc(cur - vec2(-.18, .32), .16) * .65);
-    c = mix(c, kittyEye, mask(d - 1.) * lid);
+  } else if (modelId == 16 || modelId == 18 || modelId == 100) {
+    // Hello Kitty, Snoopy & Wuhan Garlic Bird: glossy jet-black safety-bead eyes with crisp specular dot!
+    vec3 beadEye = vec3(.07, .06, .07);
+    beadEye = mix(beadEye, vec3(1.), disc(cur - vec2(-.24, .34), .22) * .92);
+    beadEye = mix(beadEye, vec3(1.), disc(cur - vec2(.24, -.18), .09) * .55);
+    c = mix(c, beadEye, mask(d - 1.) * lid);
   } else {
     // Glossy dark chocolate eyes. All highlights follow the attached face UVs.
     vec3 iris = mix(vec3(.171, .087, .077), vec3(.454, .241, .154), .17 + .74 * smoothstep(.15, 1., -cur.y));

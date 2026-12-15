@@ -119,6 +119,12 @@ void main() {
     if (modelId == 17) {
       vec2 fc = vRest.xy - vec2(-.68, 1.24);
       if (length(fc / vec2(.46, .42)) < 1.) discard;
+    } else if (modelId == 100) {
+      // Keep Garlic Bird's close-set black bead eyes, tiny beak & lower belly 「武汉」 badge crisp!
+      vec2 q = vec2(abs(vRest.x), vRest.y);
+      if (length((q - eye.xy) / (eye.z * 1.45)) < 1.) discard;
+      if (length((vRest.xy - vec2(0., 1.18)) / vec2(.18, .12)) < 1.) discard;
+      if (vRest.y > .26 && vRest.y < .86 && abs(vRest.x) < .52 && vRest.z > .48) discard;
     } else {
       vec2 q = vec2(abs(vRest.x), vRest.y);
       float eyeDist = length((q - eye.xy) / (eye.z * 1.38));

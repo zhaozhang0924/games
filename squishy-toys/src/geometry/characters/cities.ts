@@ -58,50 +58,95 @@ export function buildCityCharacter(modelId: number, ctx: PartBuilderContext): bo
   };
 
   if (modelId === 100) {
-    // 武汉 · 蒜鸟 (Wuhan Garlic Bird — round yellow chubby bird with green garlic sprout on head!)
-    addCityShirtBase(1.08, 0.62, 0.98, 0.58);
-    // Round chubby yellow bird head (paint = 1)
-    addEllipsoid([0, 1.56, 0.02], [1.14, 0.88, 1.04], body, 1, {
-      power: 0.91,
-      taper: 0.08,
-      segments: 140,
-      bands: 84,
-      ao: 0.22,
+    // 武汉 · 蒜鸟 (1:1 accurate to the viral ultra-fluffy plush: seamless butter-cream puffball + big flared green garlic-floret crown + close-set bead eyes + tiny yellow beak + stubby side wings + flat yellow feet!)
+    // Seamless round butter-cream yellow plush puffball body (paint = 1: close-set bead eyes + stitched 「武汉」 chest patch on lower belly)
+    addEllipsoid([0, 1.02, 0.0], [1.28, 0.98, 1.16], body, 1, {
+      power: 0.94,
+      top: 0.96,
+      taper: 0.04,
+      segments: 156,
+      bands: 92,
+      ao: 0.24,
     });
-    // Cute small orange bird beak
-    addEllipsoid([0, 1.4, 1.04], [0.22, 0.12, 0.18], '#ff8e3c', 0, {
-      power: 0.9,
-      segments: 28,
-      bands: 18,
-      ao: 0.1,
+
+    // Big chunky fluffy green garlic-crown base hugging the upper head seamlessly
+    addEllipsoid([0, 1.88, -0.02], [1.06, 0.36, 0.98], '#6eb230', 0, {
+      taper: -0.08,
+      power: 0.92,
+      segments: 96,
+      bands: 44,
+      ao: 0.16,
     });
-    // Fluffy yellow wings & tiny orange feet
-    addMascotArms('#ffd94a', 1.14, 0.92, 0.24);
-    addMascotFeet('#ff9442', 0.52, 0.17, 0.78);
-    // Iconic GARLIC bulb base + 3 lush green garlic sprout leaves on top of head!
-    addEllipsoid([0, 2.38, 0.04], [0.34, 0.24, 0.32], '#fff9ec', 0, {
-      power: 0.9,
-      taper: 0.25,
-      segments: 36,
-      bands: 22,
-      ao: 0.1,
-    });
-    addEllipsoid([0, 2.74, 0.04], [0.13, 0.38, 0.12], accent, 0, {
-      taper: 0.48,
-      lean: 0.05,
-      power: 0.9,
-      segments: 26,
-      bands: 20,
-      ao: 0.08,
+    // Flared puffy green garlic-floret lobes (broccoli/garlic-crown silhouette!)
+    addEllipsoid([0.0, 2.26, 0.56], [0.56, 0.5, 0.52], '#79be38', 0, {
+      power: 0.92,
+      segments: 56,
+      bands: 36,
+      ao: 0.14,
     });
     mirror((side) => {
-      addEllipsoid([side * 0.2, 2.66, 0.05], [0.12, 0.34, 0.11], '#7ad978', 0, {
-        taper: 0.5,
-        rot: [0.08, 0, -side * 0.48],
-        power: 0.9,
-        segments: 24,
-        bands: 18,
-        ao: 0.07,
+      addEllipsoid([side * 0.86, 2.34, 0.12], [0.58, 0.48, 0.54], '#7fc73d', 0, {
+        rot: [0.06, 0, -side * 0.36],
+        power: 0.92,
+        segments: 56,
+        bands: 36,
+        ao: 0.14,
+      });
+      addEllipsoid([side * 0.56, 2.38, -0.52], [0.54, 0.46, 0.52], '#6fb532', 0, {
+        rot: [-0.14, 0, -side * 0.22],
+        power: 0.92,
+        segments: 52,
+        bands: 34,
+        ao: 0.14,
+      });
+    });
+    addEllipsoid([0.0, 2.5, -0.06], [0.72, 0.38, 0.66], '#84cc42', 0, {
+      power: 0.92,
+      segments: 64,
+      bands: 38,
+      ao: 0.12,
+    });
+
+    // Tiny bright lemon-yellow triangular beak right between the close-set black bead eyes
+    addEllipsoid([0, 1.18, 1.16], [0.135, 0.085, 0.14], '#ffe026', 0, {
+      rot: [0.16, 0, 0],
+      power: 0.88,
+      segments: 28,
+      bands: 18,
+      ao: 0.08,
+    });
+
+    // Two super-fluffy stubby pale-yellow round wings sticking out to the sides
+    mirror((side) => {
+      addEllipsoid([side * 1.34, 0.88, 0.14], [0.32, 0.25, 0.26], body, 0, {
+        rot: [0, -side * 0.14, -side * 0.22],
+        power: 0.93,
+        segments: 40,
+        bands: 28,
+        ao: 0.14,
+      });
+    });
+
+    // Two tiny flat bright-yellow 3-toed felt feet peeking out from the bottom
+    mirror((side) => {
+      addEllipsoid([side * 0.46, 0.07, 0.68], [0.22, 0.06, 0.3], '#ffde1f', 0, {
+        rot: [0, side * 0.2, 0],
+        power: 0.84,
+        segments: 28,
+        bands: 14,
+        ao: 0.12,
+      });
+      addEllipsoid([side * 0.62, 0.065, 0.74], [0.11, 0.055, 0.16], '#ffde1f', 0, {
+        rot: [0, side * 0.45, 0],
+        segments: 18,
+        bands: 10,
+        ao: 0.06,
+      });
+      addEllipsoid([side * 0.32, 0.065, 0.76], [0.1, 0.055, 0.15], '#ffde1f', 0, {
+        rot: [0, -side * 0.1, 0],
+        segments: 18,
+        bands: 10,
+        ao: 0.06,
       });
     });
     return true;

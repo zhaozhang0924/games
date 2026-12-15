@@ -34,6 +34,7 @@ export interface ToyMaterialFactory {
 const EXTRA_FLUFFY_IDS = new Set([1, 7, 11, 18, 100, 101, 109, 132, 134, 135]);
 
 export function getToyFurLength(modelId: number, paint: number): number {
+  if (modelId === 100) return 0.132;
   if (paint === 20) return 0.036;
   return EXTRA_FLUFFY_IDS.has(modelId) ? 0.088 : 0.072;
 }
