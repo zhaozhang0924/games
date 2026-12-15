@@ -47,8 +47,8 @@ const trayEl = byId<HTMLDivElement>('tray');
 const trayPrevBtn = byId<HTMLButtonElement>('trayPrev');
 const trayNextBtn = byId<HTMLButtonElement>('trayNext');
 const plazaSwitchEl = byId<HTMLElement>('plazaSwitch');
-const plushBtn = byId<HTMLButtonElement>('plushBtn');
 const modeBtn = byId<HTMLButtonElement>('mode');
+let plushBtn: HTMLButtonElement | null = null;
 const modesEl = byId<HTMLDivElement>('modes');
 const feelingEl = byId<HTMLSpanElement>('feeling');
 const soundBtn = byId<HTMLButtonElement>('sound');
@@ -190,10 +190,9 @@ function getOrCreateToyButton(spec: ToySpec): HTMLButtonElement {
 }
 
 function syncPlushUi(): void {
-  plushBtn.classList.toggle('active', plushEnabled);
-  plushBtn.setAttribute('aria-pressed', String(plushEnabled));
-  plushBtn.textContent = plushEnabled ? '🧶 毛绒' : '🍮 软胶';
-  plushBtn.title = plushEnabled ? '当前：毛绒绒质感（点击切换软胶）' : '当前：软胶质感（点击切换毛绒）';
+  if (plushBtn) {
+    plushBtn.setAttribute('aria-pressed', String(plushEnabled));
+  }
   writeStorage('plush', plushEnabled ? 'on' : 'off');
 }
 
@@ -616,8 +615,8 @@ function setModeMenuOpen(open: boolean): void {
 function selectMode(index: number): void {
   modeIndex = index;
   feelingEl.textContent = FEEL_MODES[index].label;
-  Array.from(modesEl.children).forEach((child, idx) => {
-    child.setAttribute('aria-pressed', String(index === idx));
+  modesEl.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.mode) === index));
   });
   if (currentToy?.rig) {
     currentToy.rig.mode = index;
@@ -644,8 +643,6 @@ function bindEvents(): void {
       }
     });
   });
-
-  plushBtn.addEventListener('click', togglePlushMode);
 
   gameCanvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
@@ -692,6 +689,7 @@ function bindEvents(): void {
 
   for (const [idx, mode] of FEEL_MODES.entries()) {
     const btn = document.createElement('button');
+    btn.dataset.mode = String(idx);
     btn.innerHTML = `${mode.label}<svg class="icon"><use href="#check"/></svg>`;
     btn.addEventListener('click', () => {
       selectMode(idx);
@@ -700,6 +698,21 @@ function bindEvents(): void {
     });
     modesEl.append(btn);
   }
+
+  // Place 毛绒绒 toggle cleanly right below 超Q弹 in the feel/material menu
+  const sep = document.createElement('div');
+  sep.className = 'modes-sep';
+  modesEl.append(sep);
+
+  plushBtn = document.createElement('button');
+  plushBtn.id = 'plushBtn';
+  plushBtn.innerHTML = '毛绒绒<svg class="icon"><use href="#check"/></svg>';
+  plushBtn.addEventListener('click', () => {
+    togglePlushMode();
+    setModeMenuOpen(false);
+    modeBtn.focus();
+  });
+  modesEl.append(plushBtn);
 
   modeBtn.addEventListener('click', () => setModeMenuOpen(modesEl.hidden));
   document.addEventListener(
