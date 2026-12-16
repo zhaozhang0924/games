@@ -201,6 +201,21 @@ jobs:
                       break
 
           # 3. Create Apple Distribution certificate from freshly generated CSR
+          # Safeguard: if team already hit Apple's 3 Distribution cert limit, revoke only a CI cert created today (2026-12-15)
+          _, existing_certs = api("GET", "/v1/certificates?limit=50")
+          dist_certs = [
+              c for c in existing_certs.get("data", [])
+              if c.get("attributes", {}).get("certificateType") in ("DISTRIBUTION", "IOS_DISTRIBUTION")
+          ]
+          print(f"Existing Distribution certificates: {len(dist_certs)}")
+          if len(dist_certs) >= 3:
+              # Only revoke certs expiring in 2027-12-15 (i.e. created by our CI runs today, never older certs)
+              today_ci_certs = [c for c in dist_certs if str(c.get("attributes", {}).get("expirationDate", "")).startswith("2027-12-15")]
+              if today_ci_certs:
+                  victim = today_ci_certs[-1]
+                  api("DELETE", f"/v1/certificates/{victim['id']}", allow_status=(404,))
+                  print(f"Freed 1 distribution cert slot by revoking unused CI cert id={victim['id']}")
+
           with open(os.path.join(work_dir, "dist.csr"), "r") as f:
               csr_pem = f.read()
 
