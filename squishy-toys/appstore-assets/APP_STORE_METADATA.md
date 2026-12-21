@@ -68,6 +68,8 @@ Pick your favorite plush buddy and squish your stress away!
    - **Identifiers → User ID**: Purpose = **App Functionality**, Linked to User = **Yes**, Tracking = **No**
    - **Usage Data → Advertising Data**: Purpose = **Third-Party Advertising**, Tracking = **Yes** (governed by Apple ATT prompt on iOS 14+)
 
+> **Note (`PrivacyInfo.xcprivacy` vs. App Store Connect):** App Store Connect labels cover the combined app + SDKs. In `ios/App/App/PrivacyInfo.xcprivacy`, `NSPrivacyTracking` intentionally remains `false` with an empty `NSPrivacyTrackingDomains` array to avoid App Store Connect error `ITMS-91064` (empty domains with `true`) and prevent iOS from blocking shared Google AdMob endpoints for non-personalized ads when ATT is denied (`npa: true`). Google Mobile Ads SDK bundles its own `PrivacyInfo.xcprivacy`, which Xcode merges on archive; run **Generate Privacy Report** in Xcode Organizer before submitting to confirm all merged SDK disclosures.
+
 ---
 
 ## 5. App Review Notes
